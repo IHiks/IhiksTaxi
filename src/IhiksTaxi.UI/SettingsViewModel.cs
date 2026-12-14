@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 using System.Windows.Input;
-using IhiksTaxi.Application;
+using IhiksTaxi.BLL;
 using Microsoft.Maui.Graphics;
 
 namespace IhiksTaxi.UI;
@@ -33,15 +33,21 @@ public class SettingsViewModel : ObservableObject
 
 	public string ApplicationName => "IHIKS Taxi";
 	public string Description => "Учебный проект: система заказа такси.";
-	public string DatabaseInfo => "PostgreSQL, база данных IhiksTaxiCourse";
 	public string Version => "Версия 1.0";
 
-	private string _connectionStatus = "Ещё не проверялось";
+	private string _connectionStatus = "";
 	public string ConnectionStatus
 	{
 		get => _connectionStatus;
-		set => Set(ref _connectionStatus, value);
+		set
+		{
+			if (Set(ref _connectionStatus, value))
+				OnPropertyChanged(nameof(HasStatus));
+		}
 	}
+
+	// строка результата появляется только после проверки, а не висит постоянно
+	public bool HasStatus => !string.IsNullOrWhiteSpace(_connectionStatus);
 
 	private bool _isBusy;
 	public bool IsBusy
@@ -55,8 +61,6 @@ public class SettingsViewModel : ObservableObject
 	}
 
 	public bool CanCheck => !IsBusy;
-
-	public string StatusText => ConnectionStatus;
 
 	public Color StatusColor => _statusState switch
 	{
@@ -93,7 +97,6 @@ public class SettingsViewModel : ObservableObject
 		}
 		finally
 		{
-			OnPropertyChanged(nameof(StatusText));
 			OnPropertyChanged(nameof(StatusColor));
 			IsBusy = false;
 		}

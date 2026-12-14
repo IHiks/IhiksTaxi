@@ -1,4 +1,4 @@
-using IhiksTaxi.Domain;
+using IhiksTaxi.DomainModel;
 
 namespace IhiksTaxi.UI;
 

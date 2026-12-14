@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
-using IhiksTaxi.Application;
+using IhiksTaxi.BLL;
+using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.UI;
 

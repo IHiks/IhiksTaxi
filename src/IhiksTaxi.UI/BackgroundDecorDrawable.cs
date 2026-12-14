@@ -19,15 +19,13 @@ public sealed class BackgroundDecorDrawable : IDrawable
 		canvas.StrokeLineCap = LineCap.Round;
 		canvas.StrokeLineJoin = LineJoin.Round;
 
-		// две толстые диагонали от верхнего края к правому — на всю высоту
-		// страницы, чтобы на большом экране они не обрывались посередине.
-		// Полосы одинакового цвета и параллельны: сдвиг по горизонтали
-		// одинаковый у обеих (0.27w), поэтому угол наклона общий
+		// две диагональные полосы на всю высоту страницы. Сдвиг по горизонтали
+		// у обеих одинаковый (0.27w), поэтому они параллельны и не сходятся.
 		canvas.StrokeColor = Orange;
-		canvas.StrokeSize = 20;
 		canvas.Alpha = 0.12f;
-		canvas.DrawLine(w * 0.60f, -24f, w * 0.87f, h + 24f);
-		canvas.DrawLine(w * 0.72f, -24f, w * 0.99f, h + 24f);
+		canvas.StrokeSize = 26;
+		canvas.DrawLine(w * 0.60f, -80f, w * 0.87f, h + 80f);
+		canvas.DrawLine(w * 0.72f, -80f, w * 0.99f, h + 80f);
 
 		canvas.RestoreState();
 	}

@@ -36,9 +36,9 @@ public partial class App : Microsoft.Maui.Controls.Application
 		var window = base.CreateWindow(activationState);
 		window.Title = "IHIKS Taxi";
 		window.Width = 960;
-		window.Height = 720;
+		window.Height = 760;
 		window.MinimumWidth = 760;
-		window.MinimumHeight = 660;
+		window.MinimumHeight = 780;
 		return window;
 	}
 

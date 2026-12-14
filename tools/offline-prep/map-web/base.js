@@ -33,24 +33,54 @@
 		return fetchJson(url).then(build).catch(function () { });
 	}
 
+	// Подложка перекрашивается вместе с темой приложения: страница получает
+	// сигнал window.ihiksSetTheme(true|false) и переводит слои на другой набор цветов.
+	var THEMES = {
+		light: {
+			roads: {
+				motorway: "#243b53", trunk: "#243b53", primary: "#334e68",
+				secondary: "#486581", tertiary: "#627d98",
+				major: "#486581", minor: "#9fb3c8"
+			},
+			buildings: { color: "#f0b88a", weight: 0.5, fillColor: "#ffe3c4", fillOpacity: 0.95 },
+			route: "#ff8000"
+		},
+		dark: {
+			roads: {
+				motorway: "#4d7fa3", trunk: "#4d7fa3", primary: "#436c8c",
+				secondary: "#3a5f7d", tertiary: "#34536b",
+				major: "#3a5f7d", minor: "#2b4155"
+			},
+			buildings: { color: "#2f4a5e", weight: 0.5, fillColor: "#1e3242", fillOpacity: 0.95 },
+			route: "#ff911f"
+		}
+	};
+	var darkMode = false;
+
+	function palette() {
+		return darkMode ? THEMES.dark : THEMES.light;
+	}
+
 	function roadStyle(highway, major) {
-		var palette = {
-			motorway: "#243b53", trunk: "#243b53", primary: "#334e68",
-			secondary: "#486581", tertiary: "#627d98"
-		};
+		var roads = palette().roads;
 		return {
-			color: palette[highway] || (major ? "#486581" : "#9fb3c8"),
+			color: roads[highway] || (major ? roads.major : roads.minor),
 			weight: major ? 3 : 1.2,
 			opacity: major ? 0.88 : 0.68
 		};
+	}
+
+	function featureRoadStyle(feature) {
+		return roadStyle(feature.properties.h, feature.properties.major === true);
 	}
 
 	function buildRoadLayer(geo, forceMajor) {
 		return L.geoJSON(geo, {
 			renderer: roadRenderer,
 			style: function (feature) {
-				var major = forceMajor || feature.properties.major === true;
-				return roadStyle(feature.properties.h, major);
+				return forceMajor
+					? roadStyle(feature.properties.h, true)
+					: featureRoadStyle(feature);
 			},
 			onEachFeature: function (feature, layer) {
 				if (forceMajor && feature.properties.n) {
@@ -141,7 +171,7 @@
 				}
 				buildingsLayer = L.geoJSON(geo, {
 					renderer: buildingRenderer,
-					style: { color: "#f0b88a", weight: 0.5, fillColor: "#ffe3c4", fillOpacity: 0.95 }
+					style: palette().buildings
 				});
 				updateBuildings();
 			});
@@ -230,9 +260,9 @@
 			return;
 		}
 		if (geometry) {
-			routeLayer = L.geoJSON(geometry, { style: { color: "#ff8000", weight: 5 } }).addTo(map);
+			routeLayer = L.geoJSON(geometry, { style: { color: palette().route, weight: 5 } }).addTo(map);
 		} else if (approximate) {
-			routeLayer = L.polyline([a, b], { color: "#ff8000", weight: 4, dashArray: "8 8" }).addTo(map);
+			routeLayer = L.polyline([a, b], { color: palette().route, weight: 4, dashArray: "8 8" }).addTo(map);
 		}
 	}
 
@@ -252,16 +282,117 @@
 		return car.vehicle ? car.name + " — " + car.vehicle : car.name;
 	}
 
+	// линия маршрута как точки [широта, долгота]; в GeoJSON они лежат в обратном порядке
+	function routePath(geometry) {
+		if (!geometry || !geometry.coordinates) {
+			return null;
+		}
+		var line = [];
+		if (geometry.type === "LineString") {
+			line = geometry.coordinates;
+		} else if (geometry.type === "MultiLineString") {
+			geometry.coordinates.forEach(function (part) {
+				line = line.concat(part);
+			});
+		}
+		if (line.length < 2) {
+			return null;
+		}
+		return line.map(function (point) {
+			return [point[1], point[0]];
+		});
+	}
+
+	// длины отрезков пути, чтобы вести машину по нему равномерно
+	function measurePath(path) {
+		var segments = [];
+		var total = 0;
+		for (var i = 1; i < path.length; i++) {
+			var length = L.latLng(path[i - 1]).distanceTo(L.latLng(path[i]));
+			segments.push(length);
+			total += length;
+		}
+		return { segments: segments, total: total };
+	}
+
+	function pointOnPath(path, metrics, distance) {
+		if (metrics.total <= 0 || distance <= 0) {
+			return L.latLng(path[0]);
+		}
+		if (distance >= metrics.total) {
+			return L.latLng(path[path.length - 1]);
+		}
+		var passed = 0;
+		for (var i = 0; i < metrics.segments.length; i++) {
+			var segment = metrics.segments[i];
+			if (passed + segment >= distance) {
+				var ratio = segment === 0 ? 0 : (distance - passed) / segment;
+				var a = L.latLng(path[i]);
+				var b = L.latLng(path[i + 1]);
+				return L.latLng(a.lat + (b.lat - a.lat) * ratio, a.lng + (b.lng - a.lng) * ratio);
+			}
+			passed += segment;
+		}
+		return L.latLng(path[path.length - 1]);
+	}
+
+	var carAnimations = {};
+	var animationFrame = null;
+
+	// назначенная машина едет по пути всё расчётное время; скип статуса переносит её в точку сразу
+	function stepAnimations() {
+		animationFrame = null;
+		var now = performance.now();
+		var running = false;
+		Object.keys(carAnimations).forEach(function (id) {
+			var animation = carAnimations[id];
+			var progress = animation.duration > 0 ? (now - animation.start) / animation.duration : 1;
+			if (progress > 1) {
+				progress = 1;
+			}
+			animation.marker.setLatLng(pointOnPath(animation.path, animation.metrics,
+				animation.metrics.total * progress));
+			if (progress >= 1) {
+				delete carAnimations[id];
+			} else {
+				running = true;
+			}
+		});
+		if (running) {
+			animationFrame = window.requestAnimationFrame(stepAnimations);
+		}
+	}
+
+	function startCarAnimation(id, marker, path, durationMs) {
+		carAnimations[id] = {
+			marker: marker,
+			path: path,
+			metrics: measurePath(path),
+			start: performance.now(),
+			duration: durationMs
+		};
+		if (animationFrame === null) {
+			animationFrame = window.requestAnimationFrame(stepAnimations);
+		}
+	}
+
+	function stopCarAnimation(id) {
+		delete carAnimations[id];
+	}
+
 	// машины обновляем по стабильному id водителя: они не мигают и не создаются заново
-	function updateCars(cars) {
+	function updateCars(cars, geometry, approachGeometry) {
 		var carsKey = JSON.stringify(cars.map(function (car) {
-			return [car.id, car.lat, car.lng, car.name, car.vehicle, car.assigned];
-		}));
+			return [car.id, car.lat, car.lng, car.name, car.vehicle, car.assigned,
+				car.target || null, car.durationMs || 0, !!car.alongRoute, !!car.approach];
+		})) + "|" + (geometry ? 1 : 0) + (approachGeometry ? 1 : 0);
 		if (carsKey === lastCarsKey) {
 			return;
 		}
 		lastCarsKey = carsKey;
 
+		var road = routePath(geometry);
+		var approachRoad = routePath(approachGeometry);
 		var seen = {};
 		for (var i = 0; i < cars.length; i++) {
 			var car = cars[i];
@@ -278,17 +409,27 @@
 				marker.assigned = car.assigned;
 				carMarkers[id] = marker;
 			} else {
-				marker.setLatLng(latlng);
 				if (marker.assigned !== car.assigned) {
 					marker.setIcon(carIcon(car.assigned));
 					marker.assigned = car.assigned;
 				}
 				marker.setTooltipContent(carLabel(car));
 			}
+
+			var path = car.approach ? approachRoad : car.alongRoute ? road : null;
+
+			if (car.target && car.durationMs > 0) {
+				var movement = path || [latlng, [car.target[0], car.target[1]]];
+				startCarAnimation(id, marker, movement, car.durationMs);
+			} else {
+				stopCarAnimation(id);
+				marker.setLatLng(latlng);
+			}
 		}
 
 		Object.keys(carMarkers).forEach(function (id) {
 			if (!seen[id]) {
+				stopCarAnimation(id);
 				map.removeLayer(carMarkers[id]);
 				delete carMarkers[id];
 			}
@@ -324,7 +465,7 @@
 		pinB = updatePin(pinB, b, "\u0411", state.toName);
 
 		updateRoute(a, b, state.geometry, state.approximate);
-		updateCars(state.cars || []);
+		updateCars(state.cars || [], state.geometry, state.approachGeometry);
 		fitView(a, b);
 	}
 
@@ -349,6 +490,45 @@
 	Promise.all(layers).then(function () {
 		updateLayerVisibility();
 	});
+
+	// Перекрашивание уже нарисованных слоёв: цвет в Leaflet задаётся при
+	// создании, поэтому при смене темы стили нужно проставить заново.
+	function restyle() {
+		var paints = palette();
+		[roadsLayer, detailRoadsLayer].forEach(function (layer) {
+			if (!layer) {
+				return;
+			}
+			layer.eachLayer(function (child) {
+				if (child.setStyle && child.feature) {
+					child.setStyle(featureRoadStyle(child.feature));
+				}
+			});
+		});
+		if (buildingsLayer) {
+			buildingsLayer.eachLayer(function (child) {
+				if (child.setStyle) {
+					child.setStyle(paints.buildings);
+				}
+			});
+		}
+		if (routeLayer) {
+			routeLayer.setStyle({ color: paints.route });
+		}
+	}
+
+	function applyTheme(dark) {
+		dark = !!dark;
+		if (dark === darkMode) {
+			return true;
+		}
+		darkMode = dark;
+		document.documentElement.classList.toggle("dark", dark);
+		restyle();
+		return true;
+	}
+
+	window.ihiksSetTheme = applyTheme;
 
 	pull();
 	setInterval(pull, POLL_MS);

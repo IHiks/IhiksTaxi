@@ -1,58 +1,47 @@
-using System.Text.Json;
-using IhiksTaxi.Application;
-using Microsoft.Maui.Controls;
+using IhiksTaxi.Interfaces;
+using IhiksTaxi.Cartography;
 
 namespace IhiksTaxi.UI;
 
-// карту показывает офлайн-страница из локальных данных. Страница загружается один раз,
-// а её состояние (точки, маршрут, машины) обновляем через локальный сервер без перезагрузки.
+// Связка между состоянием поездки и библиотекой карты: переводит MapState
+// в MapScene. Сам показ карты (HTML, JavaScript, Leaflet) — внутри библиотеки.
 public sealed class RouteMapPresenter
 {
-	private readonly MapServer _server;
+	private readonly MapPublisher _map;
 
-	public RouteMapPresenter(MapServer server) => _server = server;
+	public RouteMapPresenter(MapPublisher map) => _map = map;
 
-	public bool HasMap => _server.HasMapPage && _server.IndexUrl is not null;
+	public bool HasMap => _map.IsReady;
 
-	// адрес страницы карты; он не меняется, поэтому WebView не перезагружается
-	public string? Source => HasMap ? _server.IndexUrl : null;
+	public string? Source => _map.PageUrl;
 
-	// передаём карте новое состояние: точки А/Б, линию маршрута и машины
 	public void Update(MapState state)
 	{
-		if (!_server.HasMapPage)
-			return;
-
-		JsonElement? geometry = null;
-		if (!string.IsNullOrWhiteSpace(state.Geometry))
+		_map.Show(new MapScene
 		{
-			using var document = JsonDocument.Parse(state.Geometry);
-			geometry = document.RootElement.Clone();
-		}
-
-		var payload = JsonSerializer.Serialize(new
-		{
-			from = ToArray(state.From),
-			to = ToArray(state.To),
-			fromName = state.FromName,
-			toName = state.ToName,
-			approximate = state.IsApproximate,
-			geometry,
-			status = state.StatusName,
-			cars = state.Cars.Select(car => new
+			From = ToPoint(state.From),
+			To = ToPoint(state.To),
+			FromName = state.FromName,
+			ToName = state.ToName,
+			Geometry = state.Geometry,
+			ApproachGeometry = state.ApproachGeometry,
+			Approximate = state.IsApproximate,
+			Status = state.StatusName,
+			Vehicles = state.Cars.Select(car => new MapVehicle
 			{
-				id = car.DriverId,
-				name = car.Name,
-				vehicle = car.Vehicle,
-				lat = car.Point.Latitude,
-				lng = car.Point.Longitude,
-				assigned = car.IsAssigned,
+				Id = car.DriverId.ToString(),
+				Name = car.Name,
+				Vehicle = car.Vehicle,
+				Point = new MapPoint(car.Point.Latitude, car.Point.Longitude),
+				Assigned = car.IsAssigned,
+				Target = ToPoint(car.Target),
+				DurationMs = car.DurationMs,
+				AlongRoute = car.AlongRoute,
+				AlongApproach = car.AlongApproach,
 			}).ToList(),
 		});
-
-		_server.SetRoute(payload);
 	}
 
-	private static double[]? ToArray(GeoPoint? point)
-		=> point is null ? null : new[] { point.Value.Latitude, point.Value.Longitude };
+	private static MapPoint? ToPoint(GeoPoint? point)
+		=> point is null ? null : new MapPoint(point.Value.Latitude, point.Value.Longitude);
 }

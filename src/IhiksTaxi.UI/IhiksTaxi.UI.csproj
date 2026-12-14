@@ -77,8 +77,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\IhiksTaxi.Application\IhiksTaxi.Application.csproj" />
-	  <ProjectReference Include="..\IhiksTaxi.Infrastructure\IhiksTaxi.Infrastructure.csproj" />
+	  <ProjectReference Include="..\IhiksTaxi.BLL\IhiksTaxi.BLL.csproj" />
+	  <ProjectReference Include="..\IhiksTaxi.Cartography\IhiksTaxi.Cartography.csproj" />
+	  <ProjectReference Include="..\IhiksTaxi.DAL\IhiksTaxi.DAL.csproj" />
+	  <ProjectReference Include="..\IhiksTaxi.Interfaces\IhiksTaxi.Interfaces.csproj" />
 	</ItemGroup>
 
 </Project>

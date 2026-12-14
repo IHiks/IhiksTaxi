@@ -1,6 +1,6 @@
 using System;
 using System.Windows.Input;
-using IhiksTaxi.Application;
+using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.UI;
 

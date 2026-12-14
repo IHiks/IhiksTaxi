@@ -78,6 +78,10 @@
     <Color x:Key="WindowCloseForeground">#FFFFFF</Color>
     <Color x:Key="WindowCloseForegroundDark">#FFFFFF</Color>
 
+    <!-- тонкая рамка окна: показывает край и по ней же окно тянется мышью -->
+    <Color x:Key="WindowBorder">#D3D0C7</Color>
+    <Color x:Key="WindowBorderDark">#2C3A45</Color>
+
     <!-- статусы -->
     <Color x:Key="SuccessText">#1F7A4C</Color>
     <Color x:Key="SuccessTextDark">#6FD3A2</Color>

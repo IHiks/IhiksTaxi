@@ -1,5 +1,6 @@
-using IhiksTaxi.Application;
-using IhiksTaxi.Infrastructure;
+using IhiksTaxi.BLL;
+using IhiksTaxi.Cartography;
+using IhiksTaxi.DAL;
 using Microsoft.Extensions.Logging;
 
 namespace IhiksTaxi.UI;
@@ -21,12 +22,11 @@ public static class MauiProgram
 		builder.Logging.AddDebug();
 #endif
 
-		builder.Services.AddInfrastructure();
-		builder.Services.AddSingleton(_ => new MapServer(OfflineData.Root(LocalSettings.Load())));
+		builder.Services.AddTaxiDatabase();
+		builder.Services.AddTaxiServices();
+		builder.Services.AddSingleton(_ => new MapPublisher(OfflineData.Root(LocalSettings.Load())));
 		builder.Services.AddSingleton<RouteMapPresenter>();
 		builder.Services.AddSingleton<SessionService>();
-		builder.Services.AddSingleton<AuthService>();
-		builder.Services.AddSingleton<TripService>();
 		builder.Services.AddTransient<AuthViewModel>();
 		builder.Services.AddTransient<LoginPage>();
 		builder.Services.AddTransient<MainViewModel>();

@@ -25,7 +25,19 @@ public static class WindowChrome
 #if WINDOWS
 	private const uint WmClose = 0x0010;
 	private const uint WmGetMinMaxInfo = 0x0024;
+	private const uint WmNcHitTest = 0x0084;
 	private const uint MonitorDefaultToNearest = 2;
+
+	// полоса у края окна, за которую оно тянется мышью, и коды кромок для NCHITTEST
+	private const int ResizeBorder = 7;
+	private const int HtLeft = 10;
+	private const int HtRight = 11;
+	private const int HtTop = 12;
+	private const int HtTopLeft = 13;
+	private const int HtTopRight = 14;
+	private const int HtBottom = 15;
+	private const int HtBottomLeft = 16;
+	private const int HtBottomRight = 17;
 
 	// оформление рамки окна (Windows 11): без этих атрибутов система рисует
 	// вокруг окна светлую полосу, которая в тёмной теме выдаёт себя полосой над шапкой
@@ -34,13 +46,10 @@ public static class WindowChrome
 	private const int DwmwaCaptionColor = 35;
 	private const int DwmwaBorderColor = 34;
 
-	// стиль окна: у обычного окна есть утолщённая рамка для изменения размера.
-	// Она же остаётся и в развёрнутом окне — 7 пикселей по краям, из-за которых
-	// содержимое не доходит до края экрана. На весь экран рамку убираем.
+	// стиль окна: рамка изменения размера невидима, но по ней окно тянется
+	// мышью и работает прилипание к краям экрана
 	private const int GwlStyle = -16;
 	private const int WsCaption = 0x00C00000;
-	private const int WsThickFrame = 0x00040000;
-	private const int WsPopup = unchecked((int)0x80000000);
 	private const uint SwpNoZOrder = 0x0004;
 	private const uint SwpNoMove = 0x0002;
 	private const uint SwpNoSize = 0x0001;
@@ -57,6 +66,12 @@ public static class WindowChrome
 
 	[DllImport("user32.dll")]
 	private static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+	[DllImport("user32.dll")]
+	private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+
+	[DllImport("user32.dll")]
+	private static extern bool GetClientRect(IntPtr hWnd, out NativeRect rect);
 
 	[DllImport("user32.dll")]
 	private static extern bool GetCursorPos(out NativePoint point);
@@ -124,14 +139,6 @@ public static class WindowChrome
 	private static int _grabY;
 	private static bool _dragging;
 
-	// место и размер окна до разворота на весь экран
-	private static PointInt32 _restorePosition;
-	private static SizeInt32 _restoreBounds = new(960, 720);
-	private static bool _fullScreen;
-	private static bool _switching;
-
-	private static RectInt32 RestoreBounds()
-		=> new(_restorePosition.X, _restorePosition.Y, _restoreBounds.Width, _restoreBounds.Height);
 #endif
 	private static VisualElement? _region;
 	private static Action<bool>? _maximizedChanged;
@@ -162,113 +169,43 @@ public static class WindowChrome
 #endif
 	}
 
-	// Разворот на весь экран. Обычный Maximize оставляет вокруг окна полосу
-	// системной рамки (7 px) — она и выглядит как пустота по краям. Поэтому
-	// на весь экран убираем рамку совсем: клиентская область занимает весь
-	// монитор, от края до края, и приложение обволакивает экран.
+	// Развернуть окно на весь экран и вернуть обратно. Разворот делает сама
+	// система: она же запоминает прежний размер и место, поэтому возврат
+	// получается ровно таким, каким был.
 	public static void ToggleMaximize()
 	{
 #if WINDOWS
-		if (_appWindow is null || _switching)
+		var presenter = Presenter();
+		if (presenter is null)
 			return;
 
-		var fullScreen = !_fullScreen;
-		_fullScreen = fullScreen;
-		NotifyMaximized();
-
-		_switching = true;
 		try
 		{
-			if (fullScreen)
-			{
-				_restorePosition = _appWindow.Position;
-				_restoreBounds = _appWindow.Size;
-
-				// сначала убираем рамку, потом растягиваем окно: в обратном
-				// порядке система перестраивает окно посреди перемещения
-				SetFrameVisible(false);
-				SetResizableFrame(false);
-				_appWindow.MoveAndResize(MonitorBounds());
-			}
+			if (presenter.State == OverlappedPresenterState.Maximized)
+				presenter.Restore();
 			else
-			{
-				_appWindow.MoveAndResize(RestoreBounds());
-				SetResizableFrame(true);
-				SetFrameVisible(true);
-			}
+				presenter.Maximize();
 
-			// окно могло свернуться, пока перестраивалось: поднимаем его обратно
-			RestoreIfMinimized(fullScreen);
+			NotifyMaximized();
 		}
 		catch (Exception ex)
 		{
-			AppLog.Error("Не удалось развернуть окно на весь экран", ex);
-		}
-		finally
-		{
-			_switching = false;
+			AppLog.Error("Не удалось развернуть окно", ex);
 		}
 #endif
 	}
 
 #if WINDOWS
-	// Окно в момент перестройки рамки иногда уходит в свёрнутое состояние.
-	// Возвращаем его на место, чтобы щелчок по кнопке всегда давал результат.
-	private static void RestoreIfMinimized(bool fullScreen)
+	// Убирает у окна стиль заголовка: система перестаёт рисовать верхнюю плашку
+	// с названием и кнопками, и клиентская область начинается от самого верха.
+	// Рамку изменения размера не трогаем: она невидима, но по ней окно тянется
+	// мышью.
+	private static void RemoveSystemCaption(IntPtr hwnd)
 	{
-		var presenter = Presenter();
-		if (presenter?.State != OverlappedPresenterState.Minimized)
-			return;
-
-		presenter.Restore();
-		_appWindow?.MoveAndResize(fullScreen ? MonitorBounds() : RestoreBounds());
-	}
-
-	// размер рабочей области монитора в пикселях: WinUI считает в dip, окно —
-	// в пикселях. Рабочая область, а не весь монитор: панель задач должна
-	// оставаться видна, иначе закрыть/свернуть приложение негде
-	private static RectInt32 MonitorBounds()
-	{
-		var display = DisplayArea.GetFromWindowId(_appWindow!.Id, DisplayAreaFallback.Primary);
-		var area = display.WorkArea;
-		double scale = (_region?.Handler?.PlatformView as FrameworkElement)?.XamlRoot?.RasterizationScale ?? 1.0;
-
-		return new RectInt32(
-			(int)Math.Round(area.X * scale), (int)Math.Round(area.Y * scale),
-			(int)Math.Round(area.Width * scale), (int)Math.Round(area.Height * scale));
-	}
-
-	// Рамку системы включаем и выключаем повторно: окно без рамки и без
-	// заголовка, но с клиентской областью на весь монитор даёт больше места
-	// на экране и не показывает полос вокруг содержимого.
-	private static void SetFrameVisible(bool visible)
-	{
-		if (_appWindow?.Presenter is not OverlappedPresenter presenter)
-			return;
-
-		presenter.SetBorderAndTitleBar(visible, false);
-	}
-
-	// Меняет стиль окна: убирает или возвращает рамку изменения размера.
-	// WinUI оставляет её и в развёрнутом окне — 7 пикселей по краям, из-за
-	// которых содержимое не доходит до краёв монитора. Стиль меняем только
-	// до или после перемещения окна: перестройка окна посреди MoveAndResize
-	// бросает его в свёрнутое состояние.
-	private static void SetResizableFrame(bool visible)
-	{
-		var hwnd = MainHandle();
-		if (hwnd == IntPtr.Zero)
-			return;
-
 		try
 		{
 			int style = GetWindowLong(hwnd, GwlStyle);
-			// Caption не возвращаем: заголовок у нашего окна всегда свой,
-			// системный появлялся после возврата из полного экрана
-			int wanted = visible
-				? (style | WsThickFrame) & ~(WsCaption | WsPopup)
-				: style & ~(WsCaption | WsThickFrame);
-
+			int wanted = style & ~WsCaption;
 			if (wanted == style)
 				return;
 
@@ -278,7 +215,7 @@ public static class WindowChrome
 		}
 		catch (Exception ex)
 		{
-			AppLog.Error("Не удалось переключить рамку окна", ex);
+			AppLog.Error("Не удалось убрать системный заголовок окна", ex);
 		}
 	}
 #endif
@@ -305,14 +242,10 @@ public static class WindowChrome
 		if (_appWindow is null || !GetCursorPos(out var cursor))
 			return;
 
-		if (_fullScreen)
-		{
-			// с полноэкранного окна шапку тянем вниз — вернём обычный размер
-			_dragging = true;
-			_grabX = cursor.X - _appWindow.Position.X;
-			_grabY = cursor.Y - _appWindow.Position.Y;
+		// развёрнутое окно не тянем: сначала пользователь возвращает его
+		// кнопкой, иначе окно уезжает вместе с экраном
+		if (IsMaximized)
 			return;
-		}
 
 		var position = _appWindow.Position;
 		_grabX = cursor.X - position.X;
@@ -320,12 +253,6 @@ public static class WindowChrome
 		_dragging = true;
 #endif
 	}
-
-	// кромка экрана, у которой окно открывается на весь экран
-	private const int SnapEdge = 6;
-
-	// на сколько пикселей ниже кромки хватаем шапку, возвращая окно из полного экрана
-	private const int SnapGrab = 12;
 
 	public static void DragMove()
 	{
@@ -338,38 +265,6 @@ public static class WindowChrome
 
 		try
 		{
-			var area = MonitorBounds();
-
-			if (_fullScreen)
-			{
-				// у верхней кромки остаёмся на весь экран
-				if (cursor.Y <= area.Y + SnapEdge)
-					return;
-
-				// потянули вниз — возвращаем обычный размер, и окно сразу
-				// оказывается под курсором, а не прыгает на старое место
-				ToggleMaximize();
-				var bounds = RestoreBounds();
-				int x = cursor.X - bounds.Width / 2;
-				if (area.Width > bounds.Width)
-					x = Math.Clamp(x, area.X, area.X + area.Width - bounds.Width);
-				else
-					x = area.X;
-				int y = Math.Max(area.Y, cursor.Y - SnapGrab);
-				_appWindow.Move(new PointInt32(x, y));
-				_grabX = cursor.X - x;
-				_grabY = cursor.Y - y;
-				return;
-			}
-
-			// потянули к верхней кромке — открываем на весь экран
-			if (cursor.Y <= area.Y + SnapEdge)
-			{
-				_dragging = false;
-				ToggleMaximize();
-				return;
-			}
-
 			_appWindow.Move(new PointInt32(cursor.X - _grabX, cursor.Y - _grabY));
 		}
 		catch (Exception ex)
@@ -378,10 +273,6 @@ public static class WindowChrome
 		}
 #endif
 	}
-
-	// Двойной щелчок по шапке разворачивает окно, но по кнопкам окна — нет.
-	public static bool IsButtonsArea(VisualElement header, double x)
-		=> x >= header.Width - ButtonsWidth;
 
 	// Цвет рамки системы не подчиняется теме приложения: перекрашиваем её сами.
 	// Рамка видна по краям окна, поэтому берём цвет страницы, а верхнюю полосу
@@ -400,7 +291,7 @@ public static class WindowChrome
 			if (DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int)) != 0)
 				DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkModeLegacy, ref dark, sizeof(int));
 
-			uint border = ToColorRef(ThemeColor("PageBackground"));
+			uint border = ToColorRef(ThemeColor("WindowBorder"));
 			DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref border, sizeof(uint));
 
 			uint caption = ToColorRef(ThemeColor("HeaderBackground"));
@@ -659,13 +550,9 @@ public static class WindowChrome
 				appWindow.Changed += OnWindowChanged;
 			}
 
-			// убираем системную шапку вместе с её кнопками; MAUI, увидев это,
-			// перестаёт резервировать полосу под заголовок
-			if (appWindow.Presenter is OverlappedPresenter presenter)
-				presenter.SetBorderAndTitleBar(true, false);
-
-			// контент занимает всё окно
-			appWindow.TitleBar.ExtendsContentIntoTitleBar = true;
+			// системную плашку убираем через стиль окна: WinUI возвращает свою
+			// шапку при активации, а стиль держится до явного изменения
+			RemoveSystemCaption(hwnd);
 
 			HookWindow(hwnd);
 			ApplyFrameTheme();
@@ -699,8 +586,20 @@ public static class WindowChrome
 	{
 		try
 		{
+			// без этого окно без системного заголовка разворачивается на весь
+			// монитор и закрывает панель задач. Задаём рабочую область.
 			if (message == WmGetMinMaxInfo && lParam != IntPtr.Zero)
 				ClampMaximizedBounds(hwnd, lParam);
+
+			// у окна со своей шапкой видимая кромка не совпадает с системной
+			// рамкой: тянуть за неё мышью не получается. Считаем кромку сами.
+			// Развёрнутое окно не тянется — там кромок нет.
+			if (message == WmNcHitTest && lParam != IntPtr.Zero && !IsMaximized)
+			{
+				var edge = ResizeEdge(hwnd, lParam);
+				if (edge != 0)
+					return (IntPtr)edge;
+			}
 		}
 		catch (Exception ex)
 		{
@@ -710,6 +609,57 @@ public static class WindowChrome
 		return DefSubclassProc(hwnd, message, wParam, lParam);
 	}
 
+	// Кромка окна по координатам курсора: возвращает код кромки для NCHITTEST
+	// или 0, если курсор не у края.
+	private static int ResizeEdge(IntPtr hwnd, IntPtr lParam)
+	{
+		if (!GetWindowRect(hwnd, out var rect))
+			return 0;
+
+		int screenX = unchecked((short)(long)lParam);
+		int screenY = unchecked((short)((long)lParam >> 16));
+
+		int left = screenX - rect.Left;
+		int top = screenY - rect.Top;
+		int right = rect.Right - screenX;
+		int bottom = rect.Bottom - screenY;
+
+		// курсор далеко за окном — не наша кромка
+		if (left < -ResizeBorder || top < -ResizeBorder
+			|| right < -ResizeBorder || bottom < -ResizeBorder)
+			return 0;
+
+		bool nearLeft = left < ResizeBorder;
+		bool nearRight = right < ResizeBorder;
+		bool nearTop = top < ResizeBorder;
+		bool nearBottom = bottom < ResizeBorder;
+
+		if (nearTop && nearLeft)
+			return HtTopLeft;
+		if (nearTop && nearRight)
+			return HtTopRight;
+		if (nearBottom && nearLeft)
+			return HtBottomLeft;
+		if (nearBottom && nearRight)
+			return HtBottomRight;
+		if (nearLeft)
+			return HtLeft;
+		if (nearRight)
+			return HtRight;
+		if (nearTop)
+			return HtTop;
+		if (nearBottom)
+			return HtBottom;
+
+		return 0;
+	}
+
+	// толщина невидимой рамки изменения размера, снятая с обычного окна.
+	// В развёрнутом окне она выходит за рабочую область, поэтому клиентская
+	// часть ровно совпадает с ней и ничего не обрезается.
+	private static int _frameX = 8;
+	private static int _frameY = 8;
+
 	private static void ClampMaximizedBounds(IntPtr hwnd, IntPtr lParam)
 	{
 		var monitor = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
@@ -717,29 +667,49 @@ public static class WindowChrome
 		if (!GetMonitorInfo(monitor, ref info))
 			return;
 
+		MeasureFrame(hwnd);
+
 		var minMax = Marshal.PtrToStructure<MinMaxInfo>(lParam);
-		minMax.MaxPosition.X = info.Work.Left - info.Monitor.Left;
-		minMax.MaxPosition.Y = info.Work.Top - info.Monitor.Top;
-		minMax.MaxSize.X = info.Work.Right - info.Work.Left;
-		minMax.MaxSize.Y = info.Work.Bottom - info.Work.Top;
+		minMax.MaxPosition.X = info.Work.Left - info.Monitor.Left - _frameX;
+		minMax.MaxPosition.Y = info.Work.Top - info.Monitor.Top - _frameY;
+		minMax.MaxSize.X = info.Work.Right - info.Work.Left + _frameX * 2;
+		minMax.MaxSize.Y = info.Work.Bottom - info.Work.Top + _frameY * 2;
 		Marshal.StructureToPtr(minMax, lParam, false);
+	}
+
+	// рамка = разница между окном и его клиентской частью, пополам
+	private static void MeasureFrame(IntPtr hwnd)
+	{
+		if (!GetWindowRect(hwnd, out var window) || !GetClientRect(hwnd, out var client))
+			return;
+
+		int frameX = ((window.Right - window.Left) - (client.Right - client.Left)) / 2;
+		int frameY = ((window.Bottom - window.Top) - (client.Bottom - client.Top)) / 2;
+
+		// у свёрнутого или ещё не показанного окна клиентская часть пустая —
+		// оставляем прошлое измерение
+		if (frameX <= 0 || frameY <= 0)
+			return;
+
+		_frameX = frameX;
+		_frameY = frameY;
 	}
 
 	private static void OnWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
 	{
-		// Режим «на весь экран» заканчивается, только когда окно свернули.
-		// Изменения размеров и смену рамки игнорируем: их же шлёт наш
-		// собственный разворот, и режим сбрасывался сразу после включения.
-		if (!_fullScreen || Presenter()?.State != OverlappedPresenterState.Minimized)
-			return;
+		// WinUI может вернуть системную плашку при перестройке окна — снимаем её
+		var hwnd = MainHandle();
+		if (hwnd != IntPtr.Zero)
+			RemoveSystemCaption(hwnd);
 
-		_fullScreen = false;
+		// состояние разворота меняет сама система: по этому событию обновляем
+		// значок кнопки, в том числе когда окно развернули двойным щелчком
 		NotifyMaximized();
 	}
 
 	private static void NotifyMaximized() => _maximizedChanged?.Invoke(IsMaximized);
 
-	private static bool IsMaximized => _fullScreen;
+	private static bool IsMaximized => Presenter()?.State == OverlappedPresenterState.Maximized;
 
 	private static OverlappedPresenter? Presenter() => _appWindow?.Presenter as OverlappedPresenter;
 

@@ -53,7 +53,6 @@
 
                     <!-- карта видна всё время работы с заказом -->
                     <Border Grid.Row="{Binding OrderMapRow}"
-                            Grid.Column="{Binding OrderMapColumn}"
                             Grid.RowSpan="{Binding OrderMapRowSpan}"
                             Grid.ColumnSpan="{Binding OrderMapColumnSpan}"
                             Style="{StaticResource Card}" Padding="0"
@@ -119,9 +118,6 @@
                                         </VerticalStackLayout>
                                     </Grid>
                                 </Border>
-                                <Label Text="{Binding Order.FromPointStatus}" Style="{StaticResource MutedLabel}"
-                                       IsVisible="{Binding Order.FromPointStatus, Converter={StaticResource IsNotEmptyConverter}}" />
-
                                 <!-- Куда -->
                                 <Border Style="{StaticResource AddressRow}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -158,8 +154,6 @@
                                         </VerticalStackLayout>
                                     </Grid>
                                 </Border>
-                                <Label Text="{Binding Order.ToPointStatus}" Style="{StaticResource MutedLabel}"
-                                       IsVisible="{Binding Order.ToPointStatus, Converter={StaticResource IsNotEmptyConverter}}" />
                         </VerticalStackLayout>
 
                         <VerticalStackLayout Spacing="8">
@@ -325,6 +319,9 @@
                                     <Button Text="4" Command="{Binding Order.RateCommand}" CommandParameter="4" Style="{StaticResource RatingButton}" />
                                     <Button Text="5" Command="{Binding Order.RateCommand}" CommandParameter="5" Style="{StaticResource RatingButton}" />
                                 </HorizontalStackLayout>
+                                <Button Text="Пропустить"
+                                        Command="{Binding Order.SkipRateCommand}"
+                                        Style="{StaticResource SkipRatingButton}" />
                             </VerticalStackLayout>
                         </Border>
 
@@ -454,14 +451,6 @@
 
                     <VerticalStackLayout Spacing="8">
                         <Label Text="ПОДКЛЮЧЕНИЕ К ДАННЫМ" Style="{StaticResource FieldLabel}" />
-                        <Border Style="{StaticResource HistoryPanel}">
-                            <VerticalStackLayout Spacing="6">
-                                <Label Text="PostgreSQL" Style="{StaticResource BodyText}" FontAttributes="Bold" />
-                                <Label Text="{Binding Settings.DatabaseInfo}" Style="{StaticResource MutedLabel}" />
-                                <Label Text="{Binding Settings.StatusText}" Style="{StaticResource MutedLabel}"
-                                       TextColor="{Binding Settings.StatusColor}" />
-                            </VerticalStackLayout>
-                        </Border>
                         <Button Text="Проверить подключение"
                                 Command="{Binding Settings.CheckConnectionCommand}"
                                 IsEnabled="{Binding Settings.CanCheck}"
@@ -470,6 +459,9 @@
                             <ActivityIndicator IsRunning="{Binding Settings.IsBusy}" />
                             <Label Text="Проверяем подключение…" Style="{StaticResource MutedLabel}" VerticalOptions="Center" />
                         </HorizontalStackLayout>
+                        <Label Text="{Binding Settings.ConnectionStatus}" Style="{StaticResource MutedLabel}"
+                               TextColor="{Binding Settings.StatusColor}"
+                               IsVisible="{Binding Settings.HasStatus}" />
                     </VerticalStackLayout>
 
                     <Button Text="Выйти из аккаунта"

@@ -1,5 +1,5 @@
-using IhiksTaxi.Application;
-using IhiksTaxi.Domain;
+using IhiksTaxi.Interfaces;
+using IhiksTaxi.DomainModel;
 using Microsoft.Maui.Graphics;
 
 namespace IhiksTaxi.UI;

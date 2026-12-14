@@ -1,8 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using IhiksTaxi.Application;
-using IhiksTaxi.Domain;
+using IhiksTaxi.BLL;
+using IhiksTaxi.Interfaces;
+using IhiksTaxi.DomainModel;
 using Microsoft.Maui.Graphics;
 
 namespace IhiksTaxi.UI;
@@ -22,6 +23,9 @@ public class OrderViewModel : ObservableObject
 	private IReadOnlyList<DriverMapPoint> _driverPoints = Array.Empty<DriverMapPoint>();
 	private FareEstimate? _lastEstimate;
 
+	// дорожная линия подъезда водителя к точке подачи, пока он едет к пассажиру
+	private string? _approachGeometry;
+
 	// точки активной поездки, найденные заново после запуска (в самой поездке хранятся только адреса)
 	private GeocodeResult? _activeFrom;
 	private GeocodeResult? _activeTo;
@@ -37,6 +41,7 @@ public class OrderViewModel : ObservableObject
 		AdvanceCommand = new Command(async () => await AdvanceAsync());
 		CancelCommand = new Command(async () => await CancelAsync());
 		RateCommand = new Command<string>(async value => await RateAsync(value));
+		SkipRateCommand = new Command(SkipRate);
 		SelectFromCommand = new Command<GeocodeResult>(item => SelectSuggestion(true, item));
 		SelectToCommand = new Command<GeocodeResult>(item => SelectSuggestion(false, item));
 	}
@@ -50,6 +55,7 @@ public class OrderViewModel : ObservableObject
 	public ICommand AdvanceCommand { get; }
 	public ICommand CancelCommand { get; }
 	public ICommand RateCommand { get; }
+	public ICommand SkipRateCommand { get; }
 	public ICommand SelectFromCommand { get; }
 	public ICommand SelectToCommand { get; }
 
@@ -79,8 +85,6 @@ public class OrderViewModel : ObservableObject
 				return;
 
 			FromResolved = null;
-			_fromEmpty = false;
-			OnPropertyChanged(nameof(FromPointStatus));
 			_ = SearchSuggestionsAsync(true);
 		}
 	}
@@ -95,8 +99,6 @@ public class OrderViewModel : ObservableObject
 				return;
 
 			ToResolved = null;
-			_toEmpty = false;
-			OnPropertyChanged(nameof(ToPointStatus));
 			_ = SearchSuggestionsAsync(false);
 		}
 	}
@@ -129,7 +131,6 @@ public class OrderViewModel : ObservableObject
 		{
 			if (Set(ref _fromResolved, value))
 			{
-				OnPropertyChanged(nameof(FromPointStatus));
 				OnPropertyChanged(nameof(HasFromPoint));
 				_ = RefreshEstimateAsync();
 			}
@@ -144,7 +145,6 @@ public class OrderViewModel : ObservableObject
 		{
 			if (Set(ref _toResolved, value))
 			{
-				OnPropertyChanged(nameof(ToPointStatus));
 				OnPropertyChanged(nameof(HasToPoint));
 				_ = RefreshEstimateAsync();
 			}
@@ -154,28 +154,10 @@ public class OrderViewModel : ObservableObject
 	public bool HasFromSuggestions => FromSuggestions.Count > 0;
 	public bool HasToSuggestions => ToSuggestions.Count > 0;
 
-	public string FromPointStatus => StatusOf(FromResolved, FromQuery, _fromEmpty);
-	public string ToPointStatus => StatusOf(ToResolved, ToQuery, _toEmpty);
 	public bool HasFromPoint => FromResolved is not null;
 	public bool HasToPoint => ToResolved is not null;
 
-	private bool _fromEmpty;
-	private bool _toEmpty;
 	private bool _applyingSuggestion;
-
-	private static string StatusOf(GeocodeResult? resolved, string query, bool empty)
-	{
-		if (resolved is not null)
-			return resolved.FromPlaceIndex
-				? $"Найдено место: {resolved.DisplayName}"
-				: resolved.Exact
-					? $"Найден адрес: {resolved.DisplayName}"
-					: $"Найдена улица: {resolved.DisplayName} (без номера дома)";
-
-		return empty && query.Trim().Length > 0
-			? $"По запросу «{query.Trim()}» ничего не найдено."
-			: string.Empty;
-	}
 
 	private string _distanceText = "—";
 	public string DistanceText
@@ -279,7 +261,7 @@ public class OrderViewModel : ObservableObject
 		await LoadTariffsAsync();
 		await LoadActiveTripAsync();
 		await LoadDriverPointsAsync();
-		RefreshMap();
+		await RefreshApproachRouteAsync();
 	}
 
 	public async Task LoadTariffsAsync()
@@ -359,7 +341,7 @@ public class OrderViewModel : ObservableObject
 			}
 		}
 
-		RefreshMap();
+		await RefreshApproachRouteAsync();
 	}
 
 	private async Task<GeocodeResult?> TryGeocodeAsync(string address)
@@ -388,7 +370,34 @@ public class OrderViewModel : ObservableObject
 			from?.Point, from?.DisplayName,
 			to?.Point, to?.DisplayName,
 			_lastEstimate,
-			ActiveTrip));
+			ActiveTrip,
+			_approachGeometry));
+	}
+
+	// пока водитель едет к пассажиру, строим дорожный путь от его места до точки подачи,
+	// чтобы машина на карте ехала по дорогам, а не по прямой
+	private async Task RefreshApproachRouteAsync()
+	{
+		_approachGeometry = null;
+
+		var origin = ActiveTrip?.DriverId is null
+			? null
+			: _driverPoints.FirstOrDefault(d => d.DriverId == ActiveTrip.DriverId)?.Point;
+		var pickup = (FromResolved ?? _activeFrom)?.Point;
+
+		if (ActiveTrip?.StatusName == TripStatusNames.DriverArriving && origin is not null && pickup is not null)
+		{
+			try
+			{
+				_approachGeometry = await _service.GetApproachGeometryAsync(origin.Value, pickup.Value);
+			}
+			catch (Exception ex)
+			{
+				Message = "Не удалось построить путь подъезда водителя. " + ErrorText.Describe(ex);
+			}
+		}
+
+		RefreshMap();
 	}
 
 	private void SelectTariff(TariffOption option)
@@ -427,18 +436,7 @@ public class OrderViewModel : ObservableObject
 
 			var shown = found.Take(MaxSuggestions).ToList();
 
-			if (isFrom)
-			{
-				_fromEmpty = shown.Count == 0;
-				PublishSuggestions(true, shown);
-				OnPropertyChanged(nameof(FromPointStatus));
-			}
-			else
-			{
-				_toEmpty = shown.Count == 0;
-				PublishSuggestions(false, shown);
-				OnPropertyChanged(nameof(ToPointStatus));
-			}
+			PublishSuggestions(isFrom, shown);
 		}
 		catch (OperationCanceledException)
 		{
@@ -489,13 +487,11 @@ public class OrderViewModel : ObservableObject
 		if (isFrom)
 		{
 			PublishSuggestions(true, Array.Empty<GeocodeResult>());
-			_fromEmpty = false;
 			FromResolved = result;
 		}
 		else
 		{
 			PublishSuggestions(false, Array.Empty<GeocodeResult>());
-			_toEmpty = false;
 			ToResolved = result;
 		}
 	}
@@ -652,10 +648,9 @@ public class OrderViewModel : ObservableObject
 
 			// поездка завершена — водитель остался в точке Б, перечитываем его положение
 			if (trip.StatusName == TripStatusNames.Completed)
-			{
 				await LoadDriverPointsAsync();
-				RefreshMap();
-			}
+
+			await RefreshApproachRouteAsync();
 		}
 		catch (Exception ex)
 		{
@@ -705,7 +700,7 @@ public class OrderViewModel : ObservableObject
 		{
 			await _service.RateAsync(ActiveTrip.Id, rate);
 			SetActive(null);
-			Message = "Спасибо за оценку!";
+			Message = null;
 		}
 		catch (Exception ex)
 		{
@@ -717,11 +712,19 @@ public class OrderViewModel : ObservableObject
 		}
 	}
 
+	// оценку можно не ставить: просто закрываем завершённую поездку и возвращаемся к заказу
+	private void SkipRate()
+	{
+		SetActive(null);
+		Message = null;
+	}
+
 	private void SetActive(TripInfo? trip)
 	{
 		ActiveTrip = trip;
 		_activeFrom = null;
 		_activeTo = null;
+		_approachGeometry = null;
 		OnPropertyChanged(nameof(HasActiveTrip));
 		OnPropertyChanged(nameof(ShowOrderForm));
 		OnPropertyChanged(nameof(ActiveStatusText));

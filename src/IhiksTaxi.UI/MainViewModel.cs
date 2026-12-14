@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 using System.Windows.Input;
-using IhiksTaxi.Application;
+using IhiksTaxi.BLL;
 
 namespace IhiksTaxi.UI;
 
@@ -61,13 +61,6 @@ public class MainViewModel : ObservableObject
 		private set => Set(ref _stackSpacing, value);
 	}
 
-	private Thickness _cardPadding = new(12);
-	public Thickness CardPadding
-	{
-		get => _cardPadding;
-		private set => Set(ref _cardPadding, value);
-	}
-
 	private bool _isStacked;
 	public bool IsStacked
 	{
@@ -78,7 +71,6 @@ public class MainViewModel : ObservableObject
 				return;
 
 			OnPropertyChanged(nameof(OrderMapRow));
-			OnPropertyChanged(nameof(OrderMapColumn));
 			OnPropertyChanged(nameof(OrderMapRowSpan));
 			OnPropertyChanged(nameof(OrderMapColumnSpan));
 			OnPropertyChanged(nameof(OrderPanelColumn));
@@ -89,7 +81,6 @@ public class MainViewModel : ObservableObject
 	}
 
 	public int OrderMapRow => IsStacked ? 1 : 0;
-	public int OrderMapColumn => 0;
 	public int OrderMapRowSpan => IsStacked ? 1 : 2;
 	public int OrderMapColumnSpan => IsStacked ? 2 : 1;
 	public int OrderPanelColumn => IsStacked ? 0 : 1;
@@ -117,7 +108,6 @@ public class MainViewModel : ObservableObject
 		bool wide = width >= 1100;
 		OrderColumnSpacing = stacked ? 0 : wide ? 20 : 14;
 		StackSpacing = compact ? 8 : wide ? 14 : 12;
-		CardPadding = new Thickness(compact ? 10 : wide ? 16 : 12);
 	}
 
 	public bool ShowOrder => _section == Section.Order;
