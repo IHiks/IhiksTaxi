@@ -683,11 +683,17 @@ public static class WindowChrome
 		if (!GetWindowRect(hwnd, out var window) || !GetClientRect(hwnd, out var client))
 			return;
 
-		int frameX = ((window.Right - window.Left) - (client.Right - client.Left)) / 2;
-		int frameY = ((window.Bottom - window.Top) - (client.Bottom - client.Top)) / 2;
+		int clientWidth = client.Right - client.Left;
+		int clientHeight = client.Bottom - client.Top;
 
-		// у свёрнутого или ещё не показанного окна клиентская часть пустая —
-		// оставляем прошлое измерение
+		// у свёрнутого окна клиентской части нет: тогда разница — размер значка
+		// на панели задач, и мерить по ней рамку нельзя
+		if (clientWidth <= 0 || clientHeight <= 0)
+			return;
+
+		int frameX = ((window.Right - window.Left) - clientWidth) / 2;
+		int frameY = ((window.Bottom - window.Top) - clientHeight) / 2;
+
 		if (frameX <= 0 || frameY <= 0)
 			return;
 

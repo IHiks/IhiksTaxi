@@ -208,6 +208,8 @@ public sealed class EfTaxiStore : ITaxiStore
 				DriverId = driver.Id,
 				VehicleId = vehicle.Id,
 				vehicle.TariffId,
+				// оценок ещё нет — водитель получает максимальный рейтинг
+				Rating = driver.Ratings.Any() ? driver.Ratings.Average(r => (double)r.Rate) : 5,
 				CurrentLatitude = driver.CurrentStreet == null ? (decimal?)null : driver.CurrentStreet.Latitude,
 				CurrentLongitude = driver.CurrentStreet == null ? (decimal?)null : driver.CurrentStreet.Longitude,
 				HasActiveTrip = db.Trips.Any(t => t.DriverId == driver.Id
@@ -222,6 +224,7 @@ public sealed class EfTaxiStore : ITaxiStore
 				VehicleId = r.VehicleId,
 				TariffId = r.TariffId,
 				HasActiveTrip = r.HasActiveTrip,
+				Rating = r.Rating,
 				CurrentPoint = r.CurrentLatitude is null || r.CurrentLongitude is null
 					? null
 					: new GeoPoint((double)r.CurrentLatitude.Value, (double)r.CurrentLongitude.Value),
@@ -339,7 +342,8 @@ public sealed class EfTaxiStore : ITaxiStore
 		db.Trips
 			.Include(t => t.TripStatus)
 			.Include(t => t.Rating)
-			.Include(t => t.Driver!).ThenInclude(d => d.Vehicles);
+			.Include(t => t.Driver!).ThenInclude(d => d.Vehicles)
+			.Include(t => t.Driver!).ThenInclude(d => d.Ratings);
 
 	private static async Task<Dictionary<string, int>> GetStatusIdsAsync(IhiksTaxiDbContext db,
 		CancellationToken ct) =>
@@ -368,6 +372,7 @@ public sealed class EfTaxiStore : ITaxiStore
 			VehiclePlate = vehicle?.Plate,
 			VehicleColor = vehicle?.Color,
 			Rating = trip.Rating?.Rate,
+			DriverRating = trip.Driver?.AverageRating,
 		};
 	}
 }

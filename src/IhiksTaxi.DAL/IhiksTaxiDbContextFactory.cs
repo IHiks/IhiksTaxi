@@ -9,7 +9,7 @@ public class IhiksTaxiDbContextFactory : IDesignTimeDbContextFactory<IhiksTaxiDb
 	public IhiksTaxiDbContext CreateDbContext(string[] args)
 	{
 		var options = new DbContextOptionsBuilder<IhiksTaxiDbContext>()
-			.UseNpgsql(ConnectionStrings.Default)
+			.UseNpgsql(LocalSettings.GetConnectionString())
 			.Options;
 
 		return new IhiksTaxiDbContext(options);

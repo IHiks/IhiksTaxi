@@ -23,7 +23,7 @@ public sealed class BackgroundDecorDrawable : IDrawable
 		// у обеих одинаковый (0.27w), поэтому они параллельны и не сходятся.
 		canvas.StrokeColor = Orange;
 		canvas.Alpha = 0.12f;
-		canvas.StrokeSize = 26;
+		canvas.StrokeSize = 52;
 		canvas.DrawLine(w * 0.60f, -80f, w * 0.87f, h + 80f);
 		canvas.DrawLine(w * 0.72f, -80f, w * 0.99f, h + 80f);
 

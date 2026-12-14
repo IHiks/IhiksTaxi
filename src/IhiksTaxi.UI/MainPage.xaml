@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:IhiksTaxi.UI"
@@ -44,7 +44,8 @@
 
                 <Label Grid.Row="0" Text="Заказать поездку" Style="{StaticResource SectionTitle}" />
 
-                <Grid Grid.Row="1" RowDefinitions="Auto,*"
+                <Grid x:Name="OrderLayoutGrid"
+                      Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="{Binding OrderRowSpacing}"
                       ColumnSpacing="{Binding OrderColumnSpacing}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -71,263 +72,293 @@
                         </Grid>
                     </Border>
 
-                    <!-- форма заказа -->
-                    <VerticalStackLayout Grid.Row="0" Grid.Column="{Binding OrderPanelColumn}"
-                                         Grid.RowSpan="{Binding OrderPanelRowSpan}"
-                                         Grid.ColumnSpan="{Binding OrderPanelColumnSpan}"
-                                         Spacing="{Binding StackSpacing}"
-                                         VerticalOptions="Start"
-                                         IsVisible="{Binding Order.ShowOrderForm}">
+                    <Grid Grid.Row="0" Grid.Column="{Binding OrderPanelColumn}"
+                          Grid.RowSpan="{Binding OrderPanelRowSpan}"
+                          Grid.ColumnSpan="{Binding OrderPanelColumnSpan}"
+                          RowDefinitions="*,Auto" RowSpacing="{Binding StackSpacing}"
+                          MaximumHeightRequest="{Binding OrderPanelHeight}">
+                        <ScrollView Grid.Row="0" VerticalScrollBarVisibility="Never">
+                            <Grid>
 
-                        <VerticalStackLayout Spacing="8">
-                                <Label Text="Куда поедем?" Style="{StaticResource CardTitle}" />
+                            <!-- форма заказа -->
+                            <VerticalStackLayout Spacing="{Binding StackSpacing}"
+                                                 VerticalOptions="Start"
+                                                 IsVisible="{Binding Order.ShowOrderForm}">
 
-                                <!-- Откуда -->
-                                <Border Style="{StaticResource AddressRow}">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                        <Border Grid.Column="0" Style="{StaticResource AddressMarker}"
-                                                VerticalOptions="Start" Margin="0,6,0,0">
-                                            <Label Text="A" HorizontalOptions="Center" VerticalOptions="Center"
-                                                   FontAttributes="Bold" TextColor="{StaticResource BrandOrange}" />
-                                        </Border>
+                                <VerticalStackLayout Spacing="8">
+                                        <Label Text="Куда поедем?" Style="{StaticResource CardTitle}" />
 
-                                        <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                            <Entry Placeholder="Откуда: улица, дом"
-                                                   Text="{Binding Order.FromQuery}" />
+                                        <!-- в узком окне адреса стоят в одну строку, в широком — друг под другом -->
+                                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*"
+                                              RowSpacing="{Binding AddressRowSpacing}"
+                                              ColumnSpacing="{Binding AddressColumnSpacing}">
 
-                                            <ScrollView MaximumHeightRequest="160"
-                                                        VerticalScrollBarVisibility="Never"
-                                                        IsVisible="{Binding Order.HasFromSuggestions}">
-                                                <VerticalStackLayout Spacing="2"
-                                                                     BindableLayout.ItemsSource="{Binding Order.FromSuggestions}">
-                                                    <BindableLayout.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <Grid Padding="8,6" BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
-                                                                <Grid.GestureRecognizers>
-                                                                    <TapGestureRecognizer
-                                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}, Mode=FindAncestorBindingContext}, Path=Order.SelectFromCommand}"
-                                                                        CommandParameter="{Binding .}" />
-                                                                </Grid.GestureRecognizers>
-                                                                <Label Text="{Binding DisplayName}" Style="{StaticResource MutedLabel}"
-                                                                       LineBreakMode="TailTruncation" MaxLines="1" />
-                                                            </Grid>
-                                                        </DataTemplate>
-                                                    </BindableLayout.ItemTemplate>
-                                                </VerticalStackLayout>
-                                            </ScrollView>
-                                        </VerticalStackLayout>
-                                    </Grid>
-                                </Border>
-                                <!-- Куда -->
-                                <Border Style="{StaticResource AddressRow}">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                        <Border Grid.Column="0" Style="{StaticResource AddressMarker}"
-                                                VerticalOptions="Start" Margin="0,6,0,0">
-                                            <Label Text="Б" HorizontalOptions="Center" VerticalOptions="Center"
-                                                   FontAttributes="Bold" TextColor="{StaticResource BrandOrange}" />
-                                        </Border>
+                                            <!-- Откуда -->
+                                            <Border Grid.ColumnSpan="{Binding OrderAddressColumnSpan}"
+                                                    Style="{StaticResource AddressRow}">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                    <Border Grid.Column="0" Style="{StaticResource AddressMarker}"
+                                                            VerticalOptions="Start" Margin="0,6,0,0">
+                                                        <Label Text="A" HorizontalOptions="Center" VerticalOptions="Center"
+                                                               FontAttributes="Bold" TextColor="{StaticResource BrandOrange}" />
+                                                    </Border>
 
-                                        <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                            <Entry Placeholder="Куда: улица, дом"
-                                                   Text="{Binding Order.ToQuery}" />
+                                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                                        <Entry Placeholder="Откуда: улица, дом"
+                                                               Text="{Binding Order.FromQuery}" />
 
-                                            <ScrollView MaximumHeightRequest="160"
-                                                        VerticalScrollBarVisibility="Never"
-                                                        IsVisible="{Binding Order.HasToSuggestions}">
-                                                <VerticalStackLayout Spacing="2"
-                                                                     BindableLayout.ItemsSource="{Binding Order.ToSuggestions}">
-                                                    <BindableLayout.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <Grid Padding="8,6" BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
-                                                                <Grid.GestureRecognizers>
-                                                                    <TapGestureRecognizer
-                                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}, Mode=FindAncestorBindingContext}, Path=Order.SelectToCommand}"
-                                                                        CommandParameter="{Binding .}" />
-                                                                </Grid.GestureRecognizers>
-                                                                <Label Text="{Binding DisplayName}" Style="{StaticResource MutedLabel}"
-                                                                       LineBreakMode="TailTruncation" MaxLines="1" />
-                                                            </Grid>
-                                                        </DataTemplate>
-                                                    </BindableLayout.ItemTemplate>
-                                                </VerticalStackLayout>
-                                            </ScrollView>
-                                        </VerticalStackLayout>
-                                    </Grid>
-                                </Border>
-                        </VerticalStackLayout>
-
-                        <VerticalStackLayout Spacing="8">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <Label Text="Выберите тариф" Style="{StaticResource CardTitle}" />
-                                    <Label Grid.Column="1" Text="Базовая ставка" Style="{StaticResource MutedLabel}" />
-                                </Grid>
-
-                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8"
-                                      BindableLayout.ItemsSource="{Binding Order.TariffOptions}">
-                                    <BindableLayout.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Grid.Column="{Binding Column}" Grid.ColumnDefinitions="*">
-                                                <Border Style="{StaticResource TariffTile}">
-                                                    <VerticalStackLayout Spacing="2" HorizontalOptions="Center"
-                                                                         VerticalOptions="Center">
-                                                        <Label Text="{Binding DisplayName}" Style="{StaticResource TariffName}" />
-                                                        <Label Text="{Binding BaseCostText}" Style="{StaticResource TariffBaseCost}" />
+                                                        <ScrollView MaximumHeightRequest="160"
+                                                                    VerticalScrollBarVisibility="Never"
+                                                                    IsVisible="{Binding Order.HasFromSuggestions}">
+                                                            <VerticalStackLayout Spacing="2"
+                                                                                 BindableLayout.ItemsSource="{Binding Order.FromSuggestions}">
+                                                                <BindableLayout.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Grid Padding="8,6" BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
+                                                                            <Grid.GestureRecognizers>
+                                                                                <TapGestureRecognizer
+                                                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}, Mode=FindAncestorBindingContext}, Path=Order.SelectFromCommand}"
+                                                                                    CommandParameter="{Binding .}" />
+                                                                            </Grid.GestureRecognizers>
+                                                                            <Label Text="{Binding DisplayName}" Style="{StaticResource MutedLabel}"
+                                                                                   LineBreakMode="TailTruncation" MaxLines="1" />
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </BindableLayout.ItemTemplate>
+                                                            </VerticalStackLayout>
+                                                        </ScrollView>
                                                     </VerticalStackLayout>
-                                                    <Border.Triggers>
-                                                        <DataTrigger TargetType="Border"
-                                                                     Binding="{Binding IsSelected}" Value="True">
-                                                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource TileSelected}, Dark={StaticResource TileSelectedDark}}" />
-                                                            <Setter Property="Stroke" Value="{StaticResource BrandOrange}" />
-                                                            <Setter Property="StrokeThickness" Value="2" />
-                                                        </DataTrigger>
-                                                    </Border.Triggers>
-                                                </Border>
-                                                <Button Text=""
-                                                        Command="{Binding SelectCommand}"
-                                                        Style="{StaticResource TariffHit}" />
+                                                </Grid>
+                                            </Border>
+                                            <!-- Куда -->
+                                            <Border Grid.Row="{Binding OrderToRow}" Grid.Column="{Binding OrderToColumn}"
+                                                    Grid.ColumnSpan="{Binding OrderAddressColumnSpan}"
+                                                    Style="{StaticResource AddressRow}">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                    <Border Grid.Column="0" Style="{StaticResource AddressMarker}"
+                                                            VerticalOptions="Start" Margin="0,6,0,0">
+                                                        <Label Text="Б" HorizontalOptions="Center" VerticalOptions="Center"
+                                                               FontAttributes="Bold" TextColor="{StaticResource BrandOrange}" />
+                                                    </Border>
+
+                                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                                        <Entry Placeholder="Куда: улица, дом"
+                                                               Text="{Binding Order.ToQuery}" />
+
+                                                        <ScrollView MaximumHeightRequest="160"
+                                                                    VerticalScrollBarVisibility="Never"
+                                                                    IsVisible="{Binding Order.HasToSuggestions}">
+                                                            <VerticalStackLayout Spacing="2"
+                                                                                 BindableLayout.ItemsSource="{Binding Order.ToSuggestions}">
+                                                                <BindableLayout.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Grid Padding="8,6" BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
+                                                                            <Grid.GestureRecognizers>
+                                                                                <TapGestureRecognizer
+                                                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}, Mode=FindAncestorBindingContext}, Path=Order.SelectToCommand}"
+                                                                                    CommandParameter="{Binding .}" />
+                                                                            </Grid.GestureRecognizers>
+                                                                            <Label Text="{Binding DisplayName}" Style="{StaticResource MutedLabel}"
+                                                                                   LineBreakMode="TailTruncation" MaxLines="1" />
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </BindableLayout.ItemTemplate>
+                                                            </VerticalStackLayout>
+                                                        </ScrollView>
+                                                    </VerticalStackLayout>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Label Text="Выберите тариф" Style="{StaticResource CardTitle}" />
+                                            <Label Grid.Column="1" Text="Базовая ставка" Style="{StaticResource MutedLabel}" />
+                                        </Grid>
+
+                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8"
+                                              BindableLayout.ItemsSource="{Binding Order.TariffOptions}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Grid.Column="{Binding Column}" Grid.ColumnDefinitions="*">
+                                                        <Border Style="{StaticResource TariffTile}">
+                                                            <VerticalStackLayout Spacing="2" HorizontalOptions="Center"
+                                                                                 VerticalOptions="Center">
+                                                                <Label Text="{Binding DisplayName}" Style="{StaticResource TariffName}" />
+                                                                <Label Text="{Binding BaseCostText}" Style="{StaticResource TariffBaseCost}" />
+                                                            </VerticalStackLayout>
+                                                            <Border.Triggers>
+                                                                <DataTrigger TargetType="Border"
+                                                                             Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource TileSelected}, Dark={StaticResource TileSelectedDark}}" />
+                                                                    <Setter Property="Stroke" Value="{StaticResource BrandOrange}" />
+                                                                    <Setter Property="StrokeThickness" Value="2" />
+                                                                </DataTrigger>
+                                                            </Border.Triggers>
+                                                        </Border>
+                                                        <Button Text=""
+                                                                Command="{Binding SelectCommand}"
+                                                                Style="{StaticResource TariffHit}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </Grid>
+
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+
+                            <!-- текущая поездка -->
+                            <VerticalStackLayout Spacing="{Binding StackSpacing}"
+                                                 VerticalOptions="Start"
+                                                 IsVisible="{Binding Order.HasActiveTrip}">
+                                <Border Style="{StaticResource ActiveTripPanel}" Padding="16">
+                                    <VerticalStackLayout Spacing="{Binding StackSpacing}">
+                                        <Label Text="{Binding Order.ActiveStatusText}" FontSize="20"
+                                               FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}" />
+                                        <Label Text="{Binding Order.ActiveTariffText}" Style="{StaticResource MutedLabel}" />
+
+                                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*"
+                                              RowSpacing="{Binding AddressRowSpacing}" ColumnSpacing="{Binding AddressColumnSpacing}">
+                                            <Grid Grid.ColumnSpan="{Binding ActiveDetailsColumnSpan}"
+                                              ColumnDefinitions="Auto,*" ColumnSpacing="12"
+                                              IsVisible="{Binding Order.HasDriver}">
+                                            <Border Grid.Column="0" Style="{StaticResource DriverAvatar}">
+                                                <Label Text="{Binding Order.ActiveDriverInitials}" FontSize="18"
+                                                       FontAttributes="Bold" TextColor="{StaticResource BrandOrange}"
+                                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                <Label Text="{Binding Order.ActiveDriverName}" FontSize="16"
+                                                       FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}"
+                                                       LineBreakMode="TailTruncation" MaxLines="1" />
+                                                <Label Text="{Binding Order.ActiveDriverPhone}" Style="{StaticResource MutedLabel}" />
+                                                <Label Text="{Binding Order.ActiveDriverRatingText}" Style="{StaticResource MutedLabel}"
+                                                       IsVisible="{Binding Order.ActiveDriverRatingText, Converter={StaticResource IsNotEmptyConverter}}" />
+                                            </VerticalStackLayout>
                                             </Grid>
-                                        </DataTemplate>
-                                    </BindableLayout.ItemTemplate>
-                                </Grid>
 
-                        </VerticalStackLayout>
+                                            <Border Grid.Row="{Binding ActiveVehicleRow}" Grid.Column="{Binding ActiveVehicleColumn}"
+                                                Grid.ColumnSpan="{Binding ActiveDetailsColumnSpan}"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource OrangeSurface}, Dark={StaticResource OrangeSurfaceDark}}"
+                                                Stroke="{AppThemeBinding Light={StaticResource TileBorder}, Dark={StaticResource TileBorderDark}}" StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 12" Padding="14,12"
+                                                IsVisible="{Binding Order.HasDriver}">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                <Border Grid.Column="0" WidthRequest="34" HeightRequest="34"
+                                                        Stroke="{AppThemeBinding Light={StaticResource ColorDotBorder}, Dark={StaticResource ColorDotBorderDark}}" StrokeThickness="1"
+                                                        StrokeShape="RoundRectangle 17"
+                                                        BackgroundColor="{Binding Order.ActiveVehicleColorSwatch}"
+                                                        VerticalOptions="Center" />
+                                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                    <Label Text="{Binding Order.ActiveVehiclePlate}"
+                                                           Style="{StaticResource VehiclePlate}" />
+                                                    <Label Text="{Binding Order.ActiveVehicleColor, StringFormat='Цвет: {0}'}"
+                                                           Style="{StaticResource MutedLabel}" />
+                                                    <Label Text="{Binding Order.ActiveVehicleName}" Style="{StaticResource MutedLabel}"
+                                                           LineBreakMode="TailTruncation" MaxLines="1" />
+                                                </VerticalStackLayout>
+                                            </Grid>
+                                            </Border>
+                                        </Grid>
 
-                        <Border Style="{StaticResource EstimatePanel}">
-                            <Grid ColumnDefinitions="*,1,*">
-                                <VerticalStackLayout Grid.Column="0" Padding="14,12" Spacing="2">
-                                    <Label Text="ВРЕМЯ В ПУТИ" Style="{StaticResource FieldLabel}" />
-                                    <Label Text="{Binding Order.DurationText}" Style="{StaticResource BodyText}"
-                                           FontSize="20" FontAttributes="Bold" />
-                                    <Label Text="{Binding Order.DistanceText}" Style="{StaticResource MutedLabel}" />
-                                </VerticalStackLayout>
-                                <BoxView Grid.Column="1" Color="{AppThemeBinding Light={StaticResource TileBorder}, Dark={StaticResource TileBorderDark}}" />
-                                <VerticalStackLayout Grid.Column="2" Padding="14,12" Spacing="2">
-                                    <Label Text="ОЦЕНКА СТОИМОСТИ" Style="{StaticResource FieldLabel}" />
-                                    <Label Text="{Binding Order.EstimateText}" Style="{StaticResource PriceText}" />
-                                    <Label Text="{Binding Order.SelectedTariffDetails}" Style="{StaticResource MutedLabel}"
-                                           LineBreakMode="WordWrap" />
-                                </VerticalStackLayout>
-                            </Grid>
-                        </Border>
-
-                        <Button Text="Заказать поездку"
-                                Command="{Binding Order.CreateCommand}"
-                                IsEnabled="{Binding Order.CanCreate}"
-                                Style="{StaticResource PrimaryButton}" />
-
-                        <ActivityIndicator IsVisible="{Binding Order.IsBusy}"
-                                           IsRunning="{Binding Order.IsBusy}" />
-                    </VerticalStackLayout>
-
-                    <!-- текущая поездка -->
-                    <VerticalStackLayout Grid.Row="0" Grid.Column="{Binding OrderPanelColumn}"
-                                         Grid.RowSpan="{Binding OrderPanelRowSpan}"
-                                         Grid.ColumnSpan="{Binding OrderPanelColumnSpan}"
-                                         Spacing="{Binding StackSpacing}"
-                                         VerticalOptions="Start"
-                                         IsVisible="{Binding Order.HasActiveTrip}">
-                        <Border Style="{StaticResource ActiveTripPanel}" Padding="16">
-                            <VerticalStackLayout Spacing="14">
-                                <Label Text="{Binding Order.ActiveStatusText}" FontSize="20"
-                                       FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}" />
-                                <Label Text="{Binding Order.ActiveTariffText}" Style="{StaticResource MutedLabel}" />
-
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
-                                      IsVisible="{Binding Order.HasDriver}">
-                                    <Border Grid.Column="0" Style="{StaticResource DriverAvatar}">
-                                        <Label Text="{Binding Order.ActiveDriverInitials}" FontSize="18"
-                                               FontAttributes="Bold" TextColor="{StaticResource BrandOrange}"
-                                               HorizontalOptions="Center" VerticalOptions="Center" />
-                                    </Border>
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                        <Label Text="{Binding Order.ActiveDriverName}" FontSize="16"
-                                               FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}"
-                                               LineBreakMode="TailTruncation" MaxLines="1" />
-                                        <Label Text="{Binding Order.ActiveDriverPhone}" Style="{StaticResource MutedLabel}" />
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                            <Label Grid.Column="0" Text="Маршрут" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
+                                            <Label Grid.Column="1" Text="{Binding Order.ActiveRoute}" Style="{StaticResource BodyText}"
+                                                   LineBreakMode="TailTruncation" MaxLines="2" />
+                                        </Grid>
                                     </VerticalStackLayout>
-                                </Grid>
+                                </Border>
+                            </VerticalStackLayout>
+                            </Grid>
+                        </ScrollView>
 
-                                <Border BackgroundColor="{AppThemeBinding Light={StaticResource OrangeSurface}, Dark={StaticResource OrangeSurfaceDark}}"
-                                        Stroke="{AppThemeBinding Light={StaticResource TileBorder}, Dark={StaticResource TileBorderDark}}" StrokeThickness="1"
-                                        StrokeShape="RoundRectangle 12" Padding="14,12"
-                                        IsVisible="{Binding Order.HasDriver}">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                        <Border Grid.Column="0" WidthRequest="34" HeightRequest="34"
-                                                Stroke="{AppThemeBinding Light={StaticResource ColorDotBorder}, Dark={StaticResource ColorDotBorderDark}}" StrokeThickness="1"
-                                                StrokeShape="RoundRectangle 17"
-                                                BackgroundColor="{Binding Order.ActiveVehicleColorSwatch}"
-                                                VerticalOptions="Center" />
-                                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                            <Label Text="{Binding Order.ActiveVehiclePlate}"
-                                                   Style="{StaticResource VehiclePlate}" />
-                                            <Label Text="{Binding Order.ActiveVehicleColor, StringFormat='Цвет: {0}'}"
-                                                   Style="{StaticResource MutedLabel}" />
-                                            <Label Text="{Binding Order.ActiveVehicleName}" Style="{StaticResource MutedLabel}" />
+                        <Grid Grid.Row="1">
+                            <VerticalStackLayout Spacing="{Binding StackSpacing}"
+                                                 IsVisible="{Binding Order.ShowOrderForm}">
+                                <Border Style="{StaticResource EstimatePanel}">
+                                    <Grid ColumnDefinitions="*,1,*">
+                                        <VerticalStackLayout Grid.Column="0" Padding="14,12" Spacing="2">
+                                            <Label Text="ВРЕМЯ В ПУТИ" Style="{StaticResource FieldLabel}" />
+                                            <Label Text="{Binding Order.DurationText}" Style="{StaticResource BodyText}"
+                                                   FontSize="20" FontAttributes="Bold" />
+                                            <Label Text="{Binding Order.DistanceText}" Style="{StaticResource MutedLabel}" />
+                                        </VerticalStackLayout>
+                                        <BoxView Grid.Column="1" Color="{AppThemeBinding Light={StaticResource TileBorder}, Dark={StaticResource TileBorderDark}}" />
+                                        <VerticalStackLayout Grid.Column="2" Padding="14,12" Spacing="2">
+                                            <Label Text="ОЦЕНКА СТОИМОСТИ" Style="{StaticResource FieldLabel}" />
+                                            <Label Text="{Binding Order.EstimateText}" Style="{StaticResource PriceText}" />
+                                            <Label Text="{Binding Order.SelectedTariffDetails}" Style="{StaticResource MutedLabel}"
+                                                   LineBreakMode="WordWrap" />
                                         </VerticalStackLayout>
                                     </Grid>
                                 </Border>
 
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                    <Label Grid.Column="0" Text="Маршрут" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
-                                    <Label Grid.Column="1" Text="{Binding Order.ActiveRoute}" Style="{StaticResource BodyText}"
-                                           LineBreakMode="TailTruncation" MaxLines="2" />
-                                </Grid>
-
-                                <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource TileBorder}, Dark={StaticResource TileBorderDark}}" />
-
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <Label Grid.Column="0" Text="К оплате" Style="{StaticResource BodyText}"
-                                           VerticalOptions="Center" />
-                                    <Label Grid.Column="1" Text="{Binding Order.ActiveCost}"
-                                           Style="{StaticResource PriceText}" />
-                                </Grid>
-                                <Label Text="{Binding Order.RatingText}" Style="{StaticResource MutedLabel}"
-                                       IsVisible="{Binding Order.RatingText, Converter={StaticResource IsNotEmptyConverter}}" />
+                                <Button Text="Заказать поездку"
+                                        Command="{Binding Order.CreateCommand}"
+                                        IsEnabled="{Binding Order.CanCreate}"
+                                        Style="{StaticResource PrimaryButton}" />
+                                <ActivityIndicator IsVisible="{Binding Order.IsBusy}"
+                                                   IsRunning="{Binding Order.IsBusy}" />
                             </VerticalStackLayout>
-                        </Border>
 
-                        <HorizontalStackLayout Spacing="8" IsVisible="{Binding Order.IsBusy}">
-                            <ActivityIndicator IsRunning="{Binding Order.IsBusy}" />
-                            <Label Text="Выполняется операция…" Style="{StaticResource MutedLabel}" VerticalOptions="Center" />
-                        </HorizontalStackLayout>
+                            <VerticalStackLayout Spacing="{Binding StackSpacing}"
+                                                 IsVisible="{Binding Order.HasActiveTrip}">
+                                <Border Style="{StaticResource ActiveTripPanel}" Padding="16,8">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Label Grid.Column="0" Text="К оплате" Style="{StaticResource BodyText}"
+                                                   VerticalOptions="Center" />
+                                            <Label Grid.Column="1" Text="{Binding Order.ActiveCost}"
+                                                   Style="{StaticResource PriceText}" />
+                                        </Grid>
+                                        <Label Text="{Binding Order.RatingText}" Style="{StaticResource MutedLabel}"
+                                               IsVisible="{Binding Order.RatingText, Converter={StaticResource IsNotEmptyConverter}}" />
+                                    </VerticalStackLayout>
+                                </Border>
 
-                        <Button Text="Найти водителя"
-                                IsVisible="{Binding Order.CanSearchDriver}"
-                                Command="{Binding Order.SearchDriverCommand}"
-                                Style="{StaticResource PrimaryButton}" />
-
-                        <Button Text="{Binding Order.AdvanceLabel}"
-                                IsVisible="{Binding Order.CanAdvance}"
-                                Command="{Binding Order.AdvanceCommand}"
-                                Style="{StaticResource PrimaryButton}" />
-
-                        <Button Text="Отменить поездку"
-                                IsVisible="{Binding Order.CanCancel}"
-                                Command="{Binding Order.CancelCommand}"
-                                Style="{StaticResource DestructiveButton}" />
-
-                        <Border Style="{StaticResource RatingPanel}" IsVisible="{Binding Order.CanRate}">
-                            <VerticalStackLayout Spacing="8">
-                                <Label Text="Оцените водителя" Style="{StaticResource CardTitle}"
-                                       TextColor="{StaticResource BrandOrange}" />
-                                <Label Text="Оценка сохранится сразу после выбора."
-                                       Style="{StaticResource MutedLabel}" TextColor="{AppThemeBinding Light={StaticResource SoftOrange}, Dark={StaticResource AccentLight}}" />
-                                <HorizontalStackLayout Spacing="8">
-                                    <Button Text="1" Command="{Binding Order.RateCommand}" CommandParameter="1" Style="{StaticResource RatingButton}" />
-                                    <Button Text="2" Command="{Binding Order.RateCommand}" CommandParameter="2" Style="{StaticResource RatingButton}" />
-                                    <Button Text="3" Command="{Binding Order.RateCommand}" CommandParameter="3" Style="{StaticResource RatingButton}" />
-                                    <Button Text="4" Command="{Binding Order.RateCommand}" CommandParameter="4" Style="{StaticResource RatingButton}" />
-                                    <Button Text="5" Command="{Binding Order.RateCommand}" CommandParameter="5" Style="{StaticResource RatingButton}" />
+                                <HorizontalStackLayout Spacing="8" IsVisible="{Binding Order.IsBusy}">
+                                    <ActivityIndicator IsRunning="{Binding Order.IsBusy}" />
+                                    <Label Text="Выполняется операция…" Style="{StaticResource MutedLabel}" VerticalOptions="Center" />
                                 </HorizontalStackLayout>
-                                <Button Text="Пропустить"
-                                        Command="{Binding Order.SkipRateCommand}"
-                                        Style="{StaticResource SkipRatingButton}" />
-                            </VerticalStackLayout>
-                        </Border>
 
-                        <ActivityIndicator IsVisible="{Binding Order.IsBusy}"
-                                           IsRunning="{Binding Order.IsBusy}" />
-                    </VerticalStackLayout>
+                                <Button Text="Найти водителя"
+                                        IsVisible="{Binding Order.CanSearchDriver}"
+                                        Command="{Binding Order.SearchDriverCommand}"
+                                        Style="{StaticResource PrimaryButton}" />
+
+                                <Button Text="{Binding Order.AdvanceLabel}"
+                                        IsVisible="{Binding Order.CanAdvance}"
+                                        Command="{Binding Order.AdvanceCommand}"
+                                        Style="{StaticResource PrimaryButton}" />
+
+                                <Button Text="Отменить поездку"
+                                        IsVisible="{Binding Order.CanCancel}"
+                                        Command="{Binding Order.CancelCommand}"
+                                        Style="{StaticResource DestructiveButton}" />
+
+                                <Border Style="{StaticResource RatingPanel}" IsVisible="{Binding Order.CanRate}">
+                                    <VerticalStackLayout Spacing="8">
+                                        <Label Text="Оцените водителя" Style="{StaticResource CardTitle}"
+                                               TextColor="{StaticResource BrandOrange}" />
+                                        <Label Text="Оценка сохранится сразу после выбора."
+                                               Style="{StaticResource MutedLabel}" TextColor="{AppThemeBinding Light={StaticResource SoftOrange}, Dark={StaticResource AccentLight}}" />
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Button Text="1" Command="{Binding Order.RateCommand}" CommandParameter="1" Style="{StaticResource RatingButton}" />
+                                            <Button Text="2" Command="{Binding Order.RateCommand}" CommandParameter="2" Style="{StaticResource RatingButton}" />
+                                            <Button Text="3" Command="{Binding Order.RateCommand}" CommandParameter="3" Style="{StaticResource RatingButton}" />
+                                            <Button Text="4" Command="{Binding Order.RateCommand}" CommandParameter="4" Style="{StaticResource RatingButton}" />
+                                            <Button Text="5" Command="{Binding Order.RateCommand}" CommandParameter="5" Style="{StaticResource RatingButton}" />
+                                        </HorizontalStackLayout>
+                                        <Button Text="Пропустить"
+                                                Command="{Binding Order.SkipRateCommand}"
+                                                Style="{StaticResource SkipRatingButton}" />
+                                    </VerticalStackLayout>
+                                </Border>
+
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Grid>
                 </Grid>
 
                 <Label Grid.Row="2" Text="{Binding Order.Message}"
@@ -357,11 +388,18 @@
                         </VerticalStackLayout>
                     </Grid>
 
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                         <Label Text="История поездок" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
                         <ActivityIndicator Grid.Column="1" IsRunning="{Binding Profile.IsBusy}"
-                                           IsVisible="{Binding Profile.IsBusy}" />
+                                           IsVisible="{Binding Profile.IsBusy}" VerticalOptions="Center" />
+                        <Button Grid.Column="2" Text="Отчёт CSV"
+                                Command="{Binding Profile.ReportCommand}"
+                                IsVisible="{Binding Profile.HasHistory}"
+                                Style="{StaticResource SecondaryButton}" />
                     </Grid>
+
+                    <Label Text="{Binding Profile.ReportMessage}" Style="{StaticResource MutedLabel}"
+                           IsVisible="{Binding Profile.HasReportMessage}" />
 
                     <Border Style="{StaticResource InfoPanel}" IsVisible="{Binding Profile.HasError, Converter={StaticResource IsNotEmptyConverter}}">
                         <Label Text="{Binding Profile.StatusMessage}" TextColor="{AppThemeBinding Light={StaticResource ErrorText}, Dark={StaticResource ErrorTextDark}}" />
@@ -453,7 +491,6 @@
                         <Label Text="ПОДКЛЮЧЕНИЕ К ДАННЫМ" Style="{StaticResource FieldLabel}" />
                         <Button Text="Проверить подключение"
                                 Command="{Binding Settings.CheckConnectionCommand}"
-                                IsEnabled="{Binding Settings.CanCheck}"
                                 Style="{StaticResource SecondaryButton}" />
                         <HorizontalStackLayout Spacing="8" IsVisible="{Binding Settings.IsBusy}">
                             <ActivityIndicator IsRunning="{Binding Settings.IsBusy}" />

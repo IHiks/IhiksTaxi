@@ -1,6 +1,6 @@
 using IhiksTaxi.DomainModel;
 
-namespace IhiksTaxi.UI;
+namespace IhiksTaxi.BLL;
 
 public static class StatusLabels
 {

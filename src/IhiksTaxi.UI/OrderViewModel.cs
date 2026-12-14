@@ -240,6 +240,9 @@ public class OrderViewModel : ObservableObject
 
 	public string AdvanceLabel => ActiveTrip is null ? string.Empty : AdvanceText(ActiveTrip.StatusName);
 	public string RatingText => ActiveTrip?.Rating is null ? string.Empty : $"Оценка водителю: {ActiveTrip.Rating}/5";
+	public string ActiveDriverRatingText => ActiveTrip?.DriverRating is not double rating
+		? string.Empty
+		: $"Рейтинг водителя: {rating:0.0} из 5";
 
 	public bool CanCreate => !IsBusy
 		&& HasEstimate
@@ -289,6 +292,12 @@ public class OrderViewModel : ObservableObject
 
 	public async Task LoadActiveTripAsync()
 	{
+		// завершённую поездку заново не спрашиваем: в базе она уже не активна,
+		// а на экране её ещё нужно оценить — иначе карточка пропадала при
+		// переходе в другое меню и обратно
+		if (ActiveTrip is not null && TripStatusRules.IsTerminal(ActiveTrip.StatusName))
+			return;
+
 		try
 		{
 			var trip = await _service.GetActiveTripAsync(PassengerId);
@@ -733,6 +742,7 @@ public class OrderViewModel : ObservableObject
 		OnPropertyChanged(nameof(ActiveDriverName));
 		OnPropertyChanged(nameof(ActiveDriverPhone));
 		OnPropertyChanged(nameof(ActiveDriverInitials));
+		OnPropertyChanged(nameof(ActiveDriverRatingText));
 		OnPropertyChanged(nameof(ActiveVehicleName));
 		OnPropertyChanged(nameof(ActiveVehiclePlate));
 		OnPropertyChanged(nameof(ActiveVehicleColor));

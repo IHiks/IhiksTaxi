@@ -19,6 +19,10 @@ public partial class MainPage : ContentPage
 		SizeChanged += (_, _) => viewModel.ApplySize(Width, Height);
 		MapWebView.SizeChanged += (_, _) => UpdateMapClip();
 
+		// высоту панели заказа делим с картой только в узком окне, и знает её
+		// сетка заказа: она уже без шапки, навигации и отступов страницы
+		OrderLayoutGrid.SizeChanged += (_, _) => viewModel.ApplyOrderHeight(OrderLayoutGrid.Height);
+
 		// карта нарисована в WebView, поэтому о смене темы ей сообщаем сами
 		MapWebView.Navigated += (_, _) => ApplyMapTheme();
 
@@ -69,17 +73,17 @@ public partial class MainPage : ContentPage
 
 	private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
-		if (e.PropertyName is nameof(MainViewModel.IsSettingsSelected)
-			or nameof(MainViewModel.IsOrderSelected)
-			or nameof(MainViewModel.IsProfileSelected))
+		if (e.PropertyName is nameof(MainViewModel.ShowSettings)
+			or nameof(MainViewModel.ShowOrder)
+			or nameof(MainViewModel.ShowProfile))
 			PaintNav();
 	}
 
 	private void PaintNav()
 	{
-		PaintNavButton(NavSettingsButton, _model.IsSettingsSelected);
-		PaintNavButton(NavOrderButton, _model.IsOrderSelected);
-		PaintNavButton(NavProfileButton, _model.IsProfileSelected);
+		PaintNavButton(NavSettingsButton, _model.ShowSettings);
+		PaintNavButton(NavOrderButton, _model.ShowOrder);
+		PaintNavButton(NavProfileButton, _model.ShowProfile);
 	}
 
 	private void PaintNavButton(Button button, bool selected)

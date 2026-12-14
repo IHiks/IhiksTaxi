@@ -9,7 +9,7 @@
 	var POLL_MS = 1000;
 	var DETAIL_ROADS_MIN_ZOOM = 14;
 
-	var map = L.map("map", { preferCanvas: true, zoomControl: true });
+	var map = L.map("map", { preferCanvas: true, zoomControl: true, attributionControl: false });
 	map.setView(center, 12);
 	var roadRenderer = L.canvas({ padding: 0.5 });
 

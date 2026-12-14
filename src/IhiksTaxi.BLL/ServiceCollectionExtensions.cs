@@ -12,7 +12,7 @@ public static class ServiceCollectionExtensions
 	public static IServiceCollection AddTaxiDatabase(this IServiceCollection services)
 	{
 		services.AddDbContextFactory<IhiksTaxiDbContext>(options =>
-			options.UseNpgsql(ConnectionStrings.Default));
+			options.UseNpgsql(LocalSettings.GetConnectionString()));
 
 		services.AddSingleton<ITaxiStore, EfTaxiStore>();
 

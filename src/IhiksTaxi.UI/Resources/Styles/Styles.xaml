@@ -625,6 +625,7 @@
         <Setter Property="Stroke" Value="{StaticResource BrandOrange}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="Padding" Value="16" />
     </Style>
 
     <Style TargetType="Button" x:Key="RatingButton" BasedOn="{StaticResource BaseButton}">

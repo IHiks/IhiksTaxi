@@ -53,14 +53,8 @@ public class SettingsViewModel : ObservableObject
 	public bool IsBusy
 	{
 		get => _isBusy;
-		private set
-		{
-			if (Set(ref _isBusy, value))
-				OnPropertyChanged(nameof(CanCheck));
-		}
+		private set => Set(ref _isBusy, value);
 	}
-
-	public bool CanCheck => !IsBusy;
 
 	public Color StatusColor => _statusState switch
 	{
