@@ -418,8 +418,8 @@
                                                TextColor="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}"
                                                LineBreakMode="TailTruncation" MaxLines="2" />
                                         <Label Grid.Row="0" Grid.Column="1" Text="{Binding CostText}" FontAttributes="Bold"
-                                               TextColor="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}" VerticalOptions="Start"
-                                               Margin="8,0,0,0" />
+                                               TextColor="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}" VerticalOptions="Center"
+                                               HorizontalOptions="End" Margin="8,0,0,0" />
                                         <Label Grid.Row="1" Grid.Column="0" Text="{Binding DateText}" Style="{StaticResource MutedLabel}" />
                                         <Label Grid.Row="1" Grid.Column="1" Text="{Binding StatusText}"
                                                TextColor="{Binding StatusColor}" FontAttributes="Bold"
