@@ -7,10 +7,8 @@
 
     <Grid RowDefinitions="Auto,*,Auto">
 
-        <!-- фоновые геометрические фигуры -->
         <GraphicsView Grid.RowSpan="3" Drawable="{StaticResource BackgroundDecor}" InputTransparent="True" />
 
-        <!-- верхняя плашка: она же заголовок окна, поэтому несёт кнопки окна -->
         <Grid x:Name="AppHeader" Grid.Row="0" Padding="16,0" HeightRequest="54"
               BackgroundColor="{AppThemeBinding Light={StaticResource HeaderBackground}, Dark={StaticResource HeaderBackgroundDark}}">
             <Grid.GestureRecognizers>
@@ -34,10 +32,8 @@
         <BoxView Grid.Row="0" VerticalOptions="End" HeightRequest="1"
                  Color="{AppThemeBinding Light={StaticResource StrokeColor}, Dark={StaticResource StrokeColorDark}}" />
 
-        <!-- рабочая область -->
         <Grid Grid.Row="1">
 
-            <!-- раздел «Заказать» -->
             <Grid IsVisible="{Binding ShowOrder}"
                   Margin="{Binding ContentMargin}"
                   RowDefinitions="Auto,*,Auto" RowSpacing="12">
@@ -52,7 +48,6 @@
                         <ColumnDefinition Width="{Binding OrderPanelColumnWidth}" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- карта видна всё время работы с заказом -->
                     <Border Grid.Row="{Binding OrderMapRow}"
                             Grid.RowSpan="{Binding OrderMapRowSpan}"
                             Grid.ColumnSpan="{Binding OrderMapColumnSpan}"
@@ -80,7 +75,6 @@
                         <ScrollView Grid.Row="0" VerticalScrollBarVisibility="Never">
                             <Grid>
 
-                            <!-- форма заказа -->
                             <VerticalStackLayout Spacing="{Binding StackSpacing}"
                                                  VerticalOptions="Start"
                                                  IsVisible="{Binding Order.ShowOrderForm}">
@@ -88,12 +82,10 @@
                                 <VerticalStackLayout Spacing="8">
                                         <Label Text="Куда поедем?" Style="{StaticResource CardTitle}" />
 
-                                        <!-- в узком окне адреса стоят в одну строку, в широком — друг под другом -->
                                         <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*"
                                               RowSpacing="{Binding AddressRowSpacing}"
                                               ColumnSpacing="{Binding AddressColumnSpacing}">
 
-                                            <!-- Откуда -->
                                             <Border Grid.ColumnSpan="{Binding OrderAddressColumnSpan}"
                                                     Style="{StaticResource AddressRow}">
                                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -130,7 +122,6 @@
                                                     </VerticalStackLayout>
                                                 </Grid>
                                             </Border>
-                                            <!-- Куда -->
                                             <Border Grid.Row="{Binding OrderToRow}" Grid.Column="{Binding OrderToColumn}"
                                                     Grid.ColumnSpan="{Binding OrderAddressColumnSpan}"
                                                     Style="{StaticResource AddressRow}">
@@ -208,7 +199,6 @@
                                 </VerticalStackLayout>
                             </VerticalStackLayout>
 
-                            <!-- текущая поездка -->
                             <VerticalStackLayout Spacing="{Binding StackSpacing}"
                                                  VerticalOptions="Start"
                                                  IsVisible="{Binding Order.HasActiveTrip}">
@@ -366,7 +356,6 @@
                        IsVisible="{Binding Order.Message, Converter={StaticResource IsNotEmptyConverter}}" />
             </Grid>
 
-            <!-- раздел «Профиль» -->
             <ScrollView IsVisible="{Binding ShowProfile}">
                 <VerticalStackLayout Margin="{Binding ContentMargin}" Spacing="18">
                     <Label Text="Профиль" Style="{StaticResource SectionTitle}" />
@@ -440,7 +429,6 @@
                 </VerticalStackLayout>
             </ScrollView>
 
-            <!-- раздел «Настройки» -->
             <ScrollView IsVisible="{Binding ShowSettings}">
                 <VerticalStackLayout Margin="{Binding ContentMargin}" Spacing="18">
                     <Label Text="Настройки" Style="{StaticResource SectionTitle}" />
@@ -508,12 +496,8 @@
             </ScrollView>
         </Grid>
 
-        <!-- нижняя навигация -->
         <Grid Grid.Row="2" ColumnDefinitions="*,*,*" Padding="12,8" ColumnSpacing="8"
               BackgroundColor="{AppThemeBinding Light={StaticResource HeaderBackground}, Dark={StaticResource HeaderBackgroundDark}}">
-            <!-- цвета навигации ставит страница в коде (PaintNav): триггеры и
-                 состояния MAUI не снимали цвет после щелчка, и неактивные
-                 кнопки оставались с цветом активной вкладки -->
             <Button x:Name="NavSettingsButton" Grid.Column="0" Text="Настройки" Style="{StaticResource NavButton}"
                     Command="{Binding ShowSettingsCommand}" />
             <Button x:Name="NavOrderButton" Grid.Column="1" Text="Заказать" Style="{StaticResource NavButton}"

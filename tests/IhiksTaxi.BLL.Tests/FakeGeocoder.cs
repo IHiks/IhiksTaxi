@@ -3,7 +3,6 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.BLL.Tests;
 
-// заглушка геокодера: возвращает заранее заданный результат, без сети
 internal sealed class FakeGeocoder : IGeocoder
 {
 	private readonly IReadOnlyList<GeocodeResult> _results;

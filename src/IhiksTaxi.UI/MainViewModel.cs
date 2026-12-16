@@ -104,7 +104,6 @@ public class MainViewModel : ObservableObject
 	public int OrderPanelRowSpan => IsStacked ? 1 : 2;
 	public int OrderPanelColumnSpan => IsStacked ? 2 : 1;
 
-	// в широком режиме панель заказа занимает 420 DIP, а не половину окна, чтобы карта получала остаток
 	public GridLength OrderPanelColumnWidth => IsStacked ? GridLength.Star : new GridLength(420);
 
 	private double _orderHeight;
@@ -116,8 +115,6 @@ public class MainViewModel : ObservableObject
 		private set => Set(ref _orderPanelHeight, value);
 	}
 
-	// на узком окне адреса ставим в одну строку: панель занимает всю ширину,
-	// и две плашки рядом помещаются
 	public int OrderToRow => IsStacked ? 0 : 1;
 	public int OrderToColumn => IsStacked ? 1 : 0;
 	public int OrderAddressColumnSpan => IsStacked ? 1 : 2;
@@ -138,8 +135,6 @@ public class MainViewModel : ObservableObject
 			: width < 860 || aspectRatio < 1.05;
 		IsStacked = stacked;
 
-		// в узком окне оставляем заметные поля по бокам, чтобы панель заказа
-		// не растягивалась от края до края и карта не выходила слишком широкой
 		double side = stacked
 			? Math.Clamp(width * 0.06, 14, 120)
 			: width < 620 ? 12 : Math.Max(24, (width - 1180) / 2);
@@ -153,8 +148,6 @@ public class MainViewModel : ObservableObject
 		StackSpacing = compact ? 8 : wide ? 14 : 12;
 	}
 
-	// высоту панели заказа знает только сетка: она уже без шапки, навигации
-	// и отступов страницы, поэтому долю карте считаем от неё
 	public void ApplyOrderHeight(double height)
 	{
 		if (height <= 0)
@@ -171,7 +164,6 @@ public class MainViewModel : ObservableObject
 
 		if (!IsStacked)
 		{
-			// в широком окне высоту панели задаёт содержимое, ограничения нет
 			OrderPanelHeight = double.PositiveInfinity;
 			return;
 		}

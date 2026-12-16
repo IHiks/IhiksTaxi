@@ -1,15 +1,4 @@
 #!/usr/bin/env python3
-"""Подготовка локальных данных для офлайн-режима IHIKS Taxi.
-
-Скрипт запускается один раз при наличии интернета и складывает в папку
-offline-data всё, что нужно приложению без сети: геометрию улиц, зданий и
-подписей, локальный адресный индекс и граф дорог для маршрутизации.
-
-Источник — OpenStreetMap через Overpass API. Данные OSM распространяются
-по лицензии ODbL, поэтому рядом сохраняется атрибуция.
-
-Зависимости: только стандартная библиотека Python 3.
-"""
 
 import json
 import math
@@ -19,9 +8,7 @@ import time
 import urllib.parse
 import urllib.request
 
-BBOX = (56.90, 40.83, 57.10, 41.12)  # south, west, north, east — Иваново и окрестности
-# публичные зеркала Overpass; из-за нагрузки одно место может отвечать 504,
-# поэтому просто перебираем их по кругу
+BBOX = (56.90, 40.83, 57.10, 41.12)
 OVERPASS_ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
@@ -32,28 +19,22 @@ OVERPASS_ENDPOINTS = [
 ]
 USER_AGENT = "IHIKS-Taxi/1.0 (educational project; offline data preparation)"
 
-# ходим в сеть напрямую: системный прокси на этой машине нестабилен,
-# а прямой доступ к Overpass и CDN работает
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache")
 MAP_WEB = os.path.join(HERE, "map-web")
 OUT = os.path.abspath(os.path.join(HERE, "..", "..", "src", "IhiksTaxi.UI", "offline-data"))
-# ручной справочник мест: синонимы и переименования поверх того, что есть в OSM
 PLACES_EXTRA = os.path.join(HERE, "places-extra.json")
 
-# объекты, которые ищут не по адресу, а по названию — ТЦ, ТРК, универмаги
 MALL_SHOPS = ["mall", "department_store"]
 
-# для маршрутизации берём только проезжие дороги, а не тропинки и лестницы
 DRIVABLE = {
     "motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link",
     "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified",
     "residential", "living_street", "service", "road",
 }
 
-# средняя скорость по классу дороги, км/ч
 SPEED = {
     "motorway": 90, "motorway_link": 60, "trunk": 70, "trunk_link": 50,
     "primary": 60, "primary_link": 50, "secondary": 50, "secondary_link": 40,
@@ -61,7 +42,6 @@ SPEED = {
     "living_street": 20, "service": 20, "road": 30,
 }
 
-# заметные линии для подложки: всё, что рисуем, но не обязательно едем
 DISPLAY_MAJOR = {
     "motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link",
     "secondary", "secondary_link", "tertiary", "tertiary_link",
@@ -115,7 +95,7 @@ def overpass(query, cache_name, force=False, allow_fetch=True):
                 handle.write(raw)
             log(f"        {len(parsed['elements'])} элементов, {len(raw)} байт")
             return parsed
-        except Exception as error:  # noqa: BLE001 — перебираем зеркала и пробуем снова
+        except Exception as error:  # noqa: BLE001
             last_error = error
             log(f"        ошибка: {error}")
             time.sleep(8)
@@ -138,8 +118,6 @@ def bbox_query(selector, output="out geom;"):
 
 
 def building_query(south, west, north, east):
-    # зданий в Иванове очень много, поэтому берём их не одной большой выборкой,
-    # а по плиткам: большой запрос Overpass обрывает по таймауту
     return (f'[out:json][timeout:180];'
             f'(way["building"]({south},{west},{north},{east}););out geom;')
 
@@ -161,7 +139,6 @@ def fetch_buildings(grid, force, fetch):
             if not raw:
                 missing.append(name)
                 continue
-            # плитки на границе могут вернуть одно и то же здание — храним по id
             for element in raw["elements"]:
                 merged[(element["type"], element["id"])] = element
     if missing:
@@ -181,8 +158,6 @@ def road_direction(tags):
 
 
 def simplify_indices(coords, tolerance):
-    # алгоритм Дугласа — Пекера: возвращает индексы вершин, которые остаются
-    # после упрощения ломаной. tolerance задаётся в тех же единицах, что и coords.
     if len(coords) <= 3:
         return list(range(len(coords)))
     keep = [False] * len(coords)
@@ -211,7 +186,6 @@ def simplify_indices(coords, tolerance):
 
 
 def build_roads(raw):
-    # индексы узлов графа по id точки OSM, чтобы перекрёстки склеивались сами
     node_index = {}
     node_coords = []
     edges = []
@@ -268,8 +242,6 @@ def split_visual_roads(features):
 
 
 def build_buildings(raw):
-    # расстояния в градусах считать нельзя, поэтому контуры переводим в метры
-    # вокруг центра карты и упрощаем уже в метрах (допуск 2 м)
     lat0 = (BBOX[0] + BBOX[2]) / 2
     kx = math.cos(math.radians(lat0)) * 111320.0
     ky = 111320.0
@@ -303,8 +275,6 @@ def build_addresses(raw):
     street_points = {}
     for element in raw["elements"]:
         tags = element.get("tags", {})
-        # адрес дома может опираться либо на улицу, либо на место:
-        # в микрорайонах дома нумеруются как «Московский микрорайон, 5» (addr:place)
         street = (tags.get("addr:street") or tags.get("addr:place") or "").strip()
         house = (tags.get("addr:housenumber") or "").strip()
         if not street or not house:
@@ -363,7 +333,6 @@ def addr_place_query():
     return bbox_query('nwr["addr:place"]["addr:housenumber"]', output="out center;")
 
 
-# торговые центры: в адресах их нет, а для подсказок и подписей они нужны
 def build_mall_features(raw):
     features = []
     for element in (raw or {}).get("elements", []):
@@ -380,7 +349,6 @@ def build_mall_features(raw):
     return features
 
 
-# подписи микрорайонов: центр всех адресных объектов с адресом «микрорайон …»
 def build_district_features(raw):
     groups = {}
     for element in (raw or {}).get("elements", []):
@@ -405,8 +373,6 @@ def build_district_features(raw):
     return features
 
 
-# справочник мест для подсказок: ТЦ и ТРК из OSM плюс ручные записи с синонимами.
-# Тип объекта в адресе не хранится, поэтому ищем его по списку синонимов.
 def build_places_index(mall_raw):
     places = {}
 
@@ -430,7 +396,6 @@ def build_places_index(mall_raw):
         if name and lat is not None:
             add(name, lat, lon)
 
-    # ручные записи: привычные названия, синонимы и места, которых нет в OSM
     if os.path.exists(PLACES_EXTRA):
         with open(PLACES_EXTRA, "r", encoding="utf-8") as handle:
             for item in json.load(handle):
@@ -438,12 +403,11 @@ def build_places_index(mall_raw):
                 if not name:
                     continue
                 entry = add(name, item.get("lat"), item.get("lon"), item.get("a") or [])
-                entry["n"] = name  # руками указанное название важнее того, что в OSM
+                entry["n"] = name
 
     return sorted(places.values(), key=lambda item: item["n"])
 
 
-# одна подпись на одно имя: в OSM одно и то же место может встречаться дважды
 def dedupe_names(features):
     seen = set()
     unique = []
@@ -503,13 +467,11 @@ def main():
     roads_raw = overpass(bbox_query('way["highway"]'), "roads", force, fetch)
     if not roads_raw:
         raise SystemExit("Нет данных по улицам — без них карта и маршруты невозможны.")
-    # здания — самый тяжёлый слой; тянем их только по явному запросу, по плиткам
     buildings_raw = fetch_buildings(buildings_grid, force_buildings, fetch) if with_buildings else None
     places_raw = overpass(bbox_query('node["place"]'), "places", force, fetch)
     addresses_raw = overpass(
         bbox_query('nwr["addr:housenumber"]["addr:street"]', output="out center;"),
         "addresses", force, fetch)
-    # дома в микрорайонах адресуются местом, а не улицей («Московский микрорайон, 5»)
     addr_place_raw = overpass(addr_place_query(), "addr_place", force, fetch)
     mall_raw = overpass(mall_query(), "malls", force, fetch)
 
@@ -533,7 +495,6 @@ def main():
     place_features = build_places(places_raw) if places_raw else []
     addresses, streets = build_addresses(addresses_raw) if addresses_raw else ([], [])
 
-    # к подписям городов и посёлков добавляем микрорайоны и торговые центры
     place_features = dedupe_names(
         place_features + build_district_features(addr_place_raw) + build_mall_features(mall_raw))
     places_index = build_places_index(mall_raw)

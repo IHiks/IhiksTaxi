@@ -4,7 +4,6 @@ using IhiksTaxi.DomainModel;
 
 namespace IhiksTaxi.BLL.Tests;
 
-// после завершения поездки водитель должен остаться на улице точки назначения
 public class TripServiceParkingTests
 {
 	private static readonly GeoPoint DestinationNearSovetskaya = new(57.05, 41.00);

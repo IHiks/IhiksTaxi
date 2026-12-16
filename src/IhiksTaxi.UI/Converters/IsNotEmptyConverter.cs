@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace IhiksTaxi.UI.Converters;
 
-// показываем сообщение только когда оно не пустое
 public class IsNotEmptyConverter : IValueConverter
 {
 	public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

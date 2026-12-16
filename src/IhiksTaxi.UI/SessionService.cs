@@ -46,7 +46,6 @@ public sealed class SessionService
 		Changed?.Invoke();
 	}
 
-	// в файле храним только идентификатор пассажира, пароль нигде не сохраняется
 	private int? ReadSavedId()
 	{
 		try

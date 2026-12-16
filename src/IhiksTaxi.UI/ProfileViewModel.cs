@@ -103,8 +103,6 @@ public class ProfileViewModel : ObservableObject
 
 	public bool HasReportMessage => !string.IsNullOrWhiteSpace(_reportMessage);
 
-	// отчёт собираем заново из базы: в истории на экране может не быть
-	// самой свежей поездки, если профиль открыли давно
 	private async Task BuildReportAsync()
 	{
 		if (_isReportBusy)

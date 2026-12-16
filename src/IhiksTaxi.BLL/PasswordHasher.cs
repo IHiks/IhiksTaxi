@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 
 namespace IhiksTaxi.BLL;
 
-// пароль храним только в виде хеша PBKDF2 (соль + много итераций), открытый текст нигде не сохраняем
 public static class PasswordHasher
 {
 	private const int Iterations = 100_000;

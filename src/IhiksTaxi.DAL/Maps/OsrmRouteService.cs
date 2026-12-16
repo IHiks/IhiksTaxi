@@ -5,8 +5,6 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.DAL;
 
-// расстояние и время поездки спрашиваем у дорожного роутера OSRM;
-// если он недоступен, считаем по прямой — маршрут помечаем как приблизительный
 public sealed class OsrmRouteService : IRouteService
 {
 	private const string OsrmBaseUrl = "https://router.project-osrm.org";

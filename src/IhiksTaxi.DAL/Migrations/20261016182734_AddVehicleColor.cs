@@ -4,10 +4,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace IhiksTaxi.DAL.Migrations
 {
-    /// <inheritdoc />
     public partial class AddVehicleColor : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
@@ -27,7 +25,6 @@ namespace IhiksTaxi.DAL.Migrations
                 UPDATE vehicle SET color = 'Серебристый' WHERE color = '';");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(

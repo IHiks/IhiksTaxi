@@ -8,7 +8,6 @@ public partial class MainPage : ContentPage
 {
 	private readonly MainViewModel _model;
 
-	// кнопка навигации, над которой сейчас курсор; null — ни над одной
 	private Button? _navHovered;
 
 	public MainPage(MainViewModel viewModel)
@@ -19,11 +18,8 @@ public partial class MainPage : ContentPage
 		SizeChanged += (_, _) => viewModel.ApplySize(Width, Height);
 		MapWebView.SizeChanged += (_, _) => UpdateMapClip();
 
-		// высоту панели заказа делим с картой только в узком окне, и знает её
-		// сетка заказа: она уже без шапки, навигации и отступов страницы
 		OrderLayoutGrid.SizeChanged += (_, _) => viewModel.ApplyOrderHeight(OrderLayoutGrid.Height);
 
-		// карта нарисована в WebView, поэтому о смене темы ей сообщаем сами
 		MapWebView.Navigated += (_, _) => ApplyMapTheme();
 
 		TieNav(NavSettingsButton);
@@ -51,9 +47,6 @@ public partial class MainPage : ContentPage
 		};
 	}
 
-	// Навигацию внизу красит страница, а не стили: состояния и триггеры MAUI
-	// не снимали цвет после щелчка, и неактивные кнопки оставались с цветом
-	// активной вкладки. Наведение тоже наше — по событиям указателя.
 	private void TieNav(Button button)
 	{
 		var pointer = new PointerGestureRecognizer();
@@ -116,7 +109,6 @@ public partial class MainPage : ContentPage
 			? color
 			: Colors.Transparent;
 
-	// системные кнопки окна заменены своими, поэтому за разворотом следим сами
 	private void UpdateMaximizeGlyph(bool maximized)
 		=> MaximizeButton.Text = maximized ? "\uE923" : "\uE922";
 
@@ -126,8 +118,6 @@ public partial class MainPage : ContentPage
 
 	private void OnCloseClicked(object? sender, EventArgs e) => WindowChrome.Close();
 
-	// Потянуть окно за шапку. Шапку рисует страница, поэтому система про неё
-	// ничего не знает и перетаскивание тоже наше.
 	private void OnHeaderPanUpdated(object? sender, PanUpdatedEventArgs e)
 	{
 		switch (e.StatusType)
@@ -141,7 +131,6 @@ public partial class MainPage : ContentPage
 		}
 	}
 
-	// Двойной щелчок по шапке разворачивает окно, но по кнопкам окна — нет.
 	private void OnHeaderDoubleTapped(object? sender, TappedEventArgs e)
 	{
 		var point = e.GetPosition(AppHeader);
@@ -160,7 +149,6 @@ public partial class MainPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			// страница карты могла ещё не загрузиться — тему применит следующая попытка
 			AppLog.Error("Не удалось переключить тему карты", ex);
 		}
 	}

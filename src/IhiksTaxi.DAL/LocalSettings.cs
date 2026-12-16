@@ -3,7 +3,6 @@ using System.Text.Json;
 
 namespace IhiksTaxi.DAL;
 
-// параметры подключения читаем из файла рядом с приложением, а не из кода
 public sealed class LocalSettings
 {
 	public string Host { get; set; } = "localhost";
@@ -12,10 +11,8 @@ public sealed class LocalSettings
 	public string Username { get; set; } = "postgres";
 	public string Password { get; set; } = string.Empty;
 
-	// "offline" — карта и маршруты из локальных данных, "online" — внешние сервисы OSRM/Photon
 	public string RoutingMode { get; set; } = "offline";
 
-	// пусто — папка offline-data рядом с приложением
 	public string OfflineDataPath { get; set; } = string.Empty;
 
 	public string BuildConnectionString() =>
@@ -34,7 +31,6 @@ public sealed class LocalSettings
 		return settings ?? new LocalSettings();
 	}
 
-	// переменная окружения удобна для миграций и тестов, чтобы не хранить файл с паролем
 	public static string GetConnectionString()
 	{
 		var fromEnvironment = Environment.GetEnvironmentVariable("IHIKSTAXI_CONNECTION");

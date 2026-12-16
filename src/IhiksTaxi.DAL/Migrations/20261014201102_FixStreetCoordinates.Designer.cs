@@ -15,7 +15,6 @@ namespace IhiksTaxi.DAL.Migrations
     [Migration("20261014201102_FixStreetCoordinates")]
     partial class FixStreetCoordinates
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

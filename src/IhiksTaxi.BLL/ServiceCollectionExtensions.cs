@@ -8,7 +8,6 @@ namespace IhiksTaxi.BLL;
 
 public static class ServiceCollectionExtensions
 {
-	// подключение к данным: контекст EF Core, хранилище и источники маршрутов
 	public static IServiceCollection AddTaxiDatabase(this IServiceCollection services)
 	{
 		services.AddDbContextFactory<IhiksTaxiDbContext>(options =>
@@ -19,7 +18,6 @@ public static class ServiceCollectionExtensions
 		var settings = LocalSettings.Load();
 		var root = OfflineData.Root(settings);
 
-		// по умолчанию карта и маршруты локальные; внешние сервисы включаются настройкой RoutingMode
 		if (string.Equals(settings.RoutingMode, "online", StringComparison.OrdinalIgnoreCase))
 		{
 			var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };

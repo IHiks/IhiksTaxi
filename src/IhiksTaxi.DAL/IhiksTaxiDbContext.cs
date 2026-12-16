@@ -18,7 +18,6 @@ public class IhiksTaxiDbContext : DbContext
 	public DbSet<Rating> Ratings => Set<Rating>();
 	public DbSet<Street> Streets => Set<Street>();
 
-	// все имена таблиц и колонок — как в учебной БД IhiksTaxi (snake_case, из скрипта ЛР1)
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 		modelBuilder.Entity<Driver>(e =>

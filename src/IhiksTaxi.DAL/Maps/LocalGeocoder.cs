@@ -4,15 +4,10 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.DAL;
 
-// адрес ищем в локальном индексе, снятом с OpenStreetMap: улица + дом,
-// без обращения к сети; индекс читается один раз и держится в памяти.
-// Рядом лежит справочник мест (ТЦ, ТРК, микрорайоны): сам тип объекта в адресе
-// не хранится, но по нему можно искать — «трк Серебряный город» найдётся.
 public sealed class LocalGeocoder : IGeocoder
 {
 	private const int MaxResults = 8;
 
-	// для подбора «по куску» не берём совсем короткие запросы, иначе они цепляют пол-справочника
 	private const int MinPartialKeyLength = 4;
 
 	private readonly string _indexPath;
@@ -35,7 +30,6 @@ public sealed class LocalGeocoder : IGeocoder
 
 		var keys = MatchKeys(index, wanted);
 
-		// точный дом из адресного индекса важнее любого места из справочника
 		if (keys.Count > 0)
 		{
 			var byHouse = FindHouses(index, keys, NormalizeHouse(house));
@@ -43,7 +37,6 @@ public sealed class LocalGeocoder : IGeocoder
 				return Task.FromResult<IReadOnlyList<GeocodeResult>>(byHouse);
 		}
 
-		// иначе показываем сначала места из справочника, потом улицы
 		var found = new List<GeocodeResult>();
 		found.AddRange(FindPlaces(index, wanted, house));
 		found.AddRange(StreetFallback(index, keys));
@@ -85,8 +78,6 @@ public sealed class LocalGeocoder : IGeocoder
 			.ToList();
 	}
 
-	// справочник мест: ТЦ, ТРК и прочие заметные точки города.
-	// Сначала пробуем точное совпадение, потом — вхождение запроса в название.
 	private static List<GeocodeResult> FindPlaces(Index index, string wanted, string house)
 	{
 		if (index.Places.TryGetValue(wanted, out var exact))
@@ -214,7 +205,6 @@ public sealed class LocalGeocoder : IGeocoder
 		return new Index(streets, houses, houseCount, LoadPlaces());
 	}
 
-	// справочник мест — необязательный файл: без него карта и адреса работают как раньше
 	private Dictionary<string, List<PlaceEntry>> LoadPlaces()
 	{
 		var places = new Dictionary<string, List<PlaceEntry>>();
@@ -238,7 +228,6 @@ public sealed class LocalGeocoder : IGeocoder
 			var entry = new PlaceEntry(name, new GeoPoint(lat.GetDouble(), lon.GetDouble()));
 			AddPlace(places, Key(name), entry);
 
-			// синонимы нужны там, где привычное название не совпадает с официальным
 			if (element.TryGetProperty("a", out var aliases) && aliases.ValueKind == JsonValueKind.Array)
 			{
 				foreach (var alias in aliases.EnumerateArray())
@@ -264,9 +253,6 @@ public sealed class LocalGeocoder : IGeocoder
 			list.Add(entry);
 	}
 
-	// тип улицы (улица/проспект/переулок...) не важен для поиска, поэтому в ключе его нет:
-	// «ул. Ленина» и «проспект Ленина» сходятся в «ленина», а лишний порядок слов убираем.
-	// Так же убираем тип места: «ТРК Тополь» и «Тополь» — это одно и то же.
 	private static readonly HashSet<string> StreetTypes = new(StringComparer.Ordinal)
 	{
 		"ул", "улица", "пр", "пр-т", "просп", "проспект", "пер", "переулок",

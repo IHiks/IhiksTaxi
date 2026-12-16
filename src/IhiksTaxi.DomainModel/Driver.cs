@@ -8,11 +8,8 @@ public class Driver
 	public int ExperienceYears { get; set; }
 	public string Category { get; set; } = null!;
 
-	// улица, на которой водитель находится сейчас (для подбора ближайшего)
 	public int? CurrentStreetId { get; set; }
 
-	// средняя оценка водителя по завершённым поездкам; пока оценок нет —
-	// считаем её максимальной, чтобы новый водитель не получал штраф
 	public double AverageRating => Ratings.Count == 0 ? 5 : Ratings.Average(rating => rating.Rate);
 
 	public Street? CurrentStreet { get; set; }

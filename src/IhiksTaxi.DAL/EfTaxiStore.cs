@@ -138,7 +138,6 @@ public sealed class EfTaxiStore : ITaxiStore
 
 		var statusIds = await GetStatusIdsAsync(db, ct);
 
-		// активной считаем только незавершённую поездку; завершённая уходит в историю
 		var trip = await TripsWithDetails(db)
 			.Where(t => t.PassengerId == passengerId
 				&& t.TripStatusId != statusIds[TripStatusNames.Cancelled]
@@ -208,7 +207,6 @@ public sealed class EfTaxiStore : ITaxiStore
 				DriverId = driver.Id,
 				VehicleId = vehicle.Id,
 				vehicle.TariffId,
-				// оценок ещё нет — водитель получает максимальный рейтинг
 				Rating = driver.Ratings.Any() ? driver.Ratings.Average(r => (double)r.Rate) : 5,
 				CurrentLatitude = driver.CurrentStreet == null ? (decimal?)null : driver.CurrentStreet.Latitude,
 				CurrentLongitude = driver.CurrentStreet == null ? (decimal?)null : driver.CurrentStreet.Longitude,
@@ -279,7 +277,6 @@ public sealed class EfTaxiStore : ITaxiStore
 		var completed = statusIds[TripStatusNames.Completed];
 		var cancelled = statusIds[TripStatusNames.Cancelled];
 
-		// одним запросом назначаем водителя, только если у него нет другой активной поездки
 		var affected = await db.Database.ExecuteSqlInterpolatedAsync($@"
 			UPDATE trip
 			SET driver_id = {driverId}, trip_status_id = {assigned}

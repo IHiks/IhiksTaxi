@@ -15,7 +15,6 @@ namespace IhiksTaxi.DAL.Migrations
     [Migration("20261016182734_AddVehicleColor")]
     partial class AddVehicleColor
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

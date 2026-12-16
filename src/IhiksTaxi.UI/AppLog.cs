@@ -3,7 +3,6 @@ using System.IO;
 
 namespace IhiksTaxi.UI;
 
-// простой текстовый журнал приложения, чтобы после сбоя можно было понять причину
 public static class AppLog
 {
 	private static readonly object Sync = new();
@@ -42,7 +41,6 @@ public static class AppLog
 		}
 		catch
 		{
-			// сбой самого журнала не должен ронять приложение
 		}
 	}
 }

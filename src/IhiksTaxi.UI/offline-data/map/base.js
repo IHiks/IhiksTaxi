@@ -1,7 +1,3 @@
-/* Офлайн-подложка карты Иванова: Leaflet рисует локальные GeoJSON-слои.
-   Ни одного внешнего запроса — все данные берутся рядом по относительным путям.
-   Состояние заказа (точки А/Б, маршрут, машины) страница сама опрашивает у локального
-   сервера, поэтому при смене статуса поездки карта не перезагружается и не сбрасывается. */
 (function () {
 	"use strict";
 
@@ -13,8 +9,6 @@
 	map.setView(center, 12);
 	var roadRenderer = L.canvas({ padding: 0.5 });
 
-	// здания кладём в отдельную панель под дорогами,
-	// иначе их заливка перекрывает улицы при крупном масштабе
 	map.createPane("buildings");
 	map.getPane("buildings").style.zIndex = 350;
 	var buildingRenderer = L.canvas({ pane: "buildings" });
@@ -28,13 +22,10 @@
 		});
 	}
 
-	// отсутствие отдельного слоя не должно ломать всю карту
 	function loadLayer(url, build) {
 		return fetchJson(url).then(build).catch(function () { });
 	}
 
-	// Подложка перекрашивается вместе с темой приложения: страница получает
-	// сигнал window.ihiksSetTheme(true|false) и переводит слои на другой набор цветов.
 	var THEMES = {
 		light: {
 			roads: {
@@ -90,8 +81,6 @@
 		}).addTo(map);
 	}
 
-	// подписи населённых пунктов показываем не сразу: чем крупнее объект,
-	// тем при меньшем масштабе он появляется, чтобы карта не была забита именами
 	var PLACE_MIN_ZOOM = {
 		city: 9, town: 11, quarter: 12, neighbourhood: 13, suburb: 12,
 		village: 13, hamlet: 14, locality: 14, mall: 16
@@ -164,7 +153,6 @@
 			return;
 		}
 		if (!buildingsTask) {
-			// слой зданий тяжёлый, поэтому читаем его только когда он реально нужен
 			buildingsTask = loadLayer("buildings.geojson", function (geo) {
 				if (!geo || !geo.features || !geo.features.length) {
 					return;
@@ -210,7 +198,6 @@
 
 	map.on("zoomend", updateLayerVisibility);
 
-	// --- состояние заказа: точки А/Б, маршрут и машины ---
 
 	var pinA = null;
 	var pinB = null;
@@ -243,8 +230,6 @@
 			.bindTooltip(name || text);
 	}
 
-	// маршрут рисуем только когда есть обе точки; без дорожной линии показываем
-	// лишь при приблизительном расстоянии — выдуманный путь не рисуем
 	function updateRoute(a, b, geometry, approximate) {
 		var routeKey = JSON.stringify([a, b, geometry, !!approximate]);
 		if (routeKey === lastRouteKey) {
@@ -282,7 +267,6 @@
 		return car.vehicle ? car.name + " — " + car.vehicle : car.name;
 	}
 
-	// линия маршрута как точки [широта, долгота]; в GeoJSON они лежат в обратном порядке
 	function routePath(geometry) {
 		if (!geometry || !geometry.coordinates) {
 			return null;
@@ -303,7 +287,6 @@
 		});
 	}
 
-	// длины отрезков пути, чтобы вести машину по нему равномерно
 	function measurePath(path) {
 		var segments = [];
 		var total = 0;
@@ -339,7 +322,6 @@
 	var carAnimations = {};
 	var animationFrame = null;
 
-	// назначенная машина едет по пути всё расчётное время; скип статуса переносит её в точку сразу
 	function stepAnimations() {
 		animationFrame = null;
 		var now = performance.now();
@@ -380,7 +362,6 @@
 		delete carAnimations[id];
 	}
 
-	// машины обновляем по стабильному id водителя: они не мигают и не создаются заново
 	function updateCars(cars, geometry, approachGeometry) {
 		var carsKey = JSON.stringify(cars.map(function (car) {
 			return [car.id, car.lat, car.lng, car.name, car.vehicle, car.assigned,
@@ -436,7 +417,6 @@
 		});
 	}
 
-	// вид подгоняем только когда меняются сами точки А/Б, а не при каждом обновлении статуса
 	function fitView(a, b) {
 		if (!a && !b) {
 			return;
@@ -491,8 +471,6 @@
 		updateLayerVisibility();
 	});
 
-	// Перекрашивание уже нарисованных слоёв: цвет в Leaflet задаётся при
-	// создании, поэтому при смене темы стили нужно проставить заново.
 	function restyle() {
 		var paints = palette();
 		[roadsLayer, detailRoadsLayer].forEach(function (layer) {

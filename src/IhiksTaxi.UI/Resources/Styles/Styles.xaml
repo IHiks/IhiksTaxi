@@ -451,7 +451,6 @@
         <Setter Property="SelectedTabColor" Value="{AppThemeBinding Light={StaticResource Gray950}, Dark={StaticResource Gray200}}" />
     </Style>
 
-    <!-- стили IHIKS Taxi -->
     <Style TargetType="Label" x:Key="LogoOrange">
         <Setter Property="TextColor" Value="{StaticResource BrandOrange}" />
         <Setter Property="FontSize" Value="26" />
@@ -498,14 +497,7 @@
         <Setter Property="FontAttributes" Value="Bold" />
     </Style>
 
-    <!-- кнопки системной шапки: сворачивание, разворот, закрытие.
-         Наследования от BaseButton нет намеренно: у него состояния нажатия
-         красят кнопку в оранжевый, а MAUI не снимает это состояние после
-         щелчка — кнопка окна оставалась оранжевой навсегда. Здесь цвета
-         ставит WindowChrome по событиям указателя. -->
     <Style TargetType="Button" x:Key="WindowButton">
-        <!-- без прозрачного фона: кнопка с прозрачной кистью в WinUI
-             пропускает мышь мимо себя, и ни наведение, ни щелчок не работают -->
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HeaderBackground}, Dark={StaticResource HeaderBackgroundDark}}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource MutedText}, Dark={StaticResource MutedTextDark}}" />
         <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
@@ -521,10 +513,6 @@
 
     <Style TargetType="Button" x:Key="WindowCloseButton" BasedOn="{StaticResource WindowButton}" />
 
-    <!-- цвета навигации (наведение, активная вкладка) ставит страница в коде:
-         состояния MAUI не снимали цвет после щелчка, и кнопки оставались
-         с цветом активной вкладки. Фон непрозрачный — прозрачная кисть в WinUI
-         ломает обработку указателя -->
     <Style TargetType="Button" x:Key="NavButton" BasedOn="{StaticResource BaseButton}">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HeaderBackground}, Dark={StaticResource HeaderBackgroundDark}}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource MutedText}, Dark={StaticResource MutedTextDark}}" />
@@ -570,8 +558,6 @@
         <Setter Property="FontAttributes" Value="None" />
         <Setter Property="CornerRadius" Value="7" />
         <Setter Property="Padding" Value="12,8" />
-        <!-- выбранный пункт красит триггер модели, поэтому подсветки наведения
-             здесь нет: она перебивала цвет выбранного пункта и не снималась -->
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">

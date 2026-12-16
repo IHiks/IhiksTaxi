@@ -4,12 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Палитра IHIKS Taxi:
-         оранжевый #FF911F, светло-оранжевый #FFD2A6,
-         почти чёрный #191A17, тёмно-синий #163E5B.
-         Для каждого смыслового цвета есть пара: светлая тема и ...Dark. -->
 
-    <!-- фирменные цвета -->
     <Color x:Key="AccentOrange">#FF911F</Color>
     <Color x:Key="AccentLight">#FFD2A6</Color>
     <Color x:Key="Ink">#191A17</Color>
@@ -26,7 +21,6 @@
     <Color x:Key="FocusRingDark">#8A5A2B</Color>
     <Color x:Key="FocusColor">#FF911F</Color>
 
-    <!-- текст -->
     <Color x:Key="TextPrimary">#191A17</Color>
     <Color x:Key="TextPrimaryDark">#E7EDF2</Color>
     <Color x:Key="MutedText">#4B5A66</Color>
@@ -34,7 +28,6 @@
     <Color x:Key="TertiaryText">#7C8A94</Color>
     <Color x:Key="TertiaryTextDark">#7C8B99</Color>
 
-    <!-- поверхности: светлая тема -->
     <Color x:Key="PageBackground">#F7F7F5</Color>
     <Color x:Key="HeaderBackground">#FFFFFF</Color>
     <Color x:Key="CardBackground">#FFFFFF</Color>
@@ -48,7 +41,6 @@
     <Color x:Key="DisabledBackground">#E8E8E4</Color>
     <Color x:Key="DisabledText">#7A8A94</Color>
 
-    <!-- поверхности: тёмная тема, тёмно-синяя вместо белой -->
     <Color x:Key="PageBackgroundDark">#0F1A22</Color>
     <Color x:Key="HeaderBackgroundDark">#142430</Color>
     <Color x:Key="CardBackgroundDark">#182734</Color>
@@ -64,7 +56,6 @@
     <Color x:Key="DisabledBackgroundDark">#232D36</Color>
     <Color x:Key="DisabledTextDark">#6C7A87</Color>
 
-    <!-- подсветка кнопок окна: цвета парные, чтобы код брал их по теме -->
     <Color x:Key="WindowButtonHover">#EFEFEC</Color>
     <Color x:Key="WindowButtonHoverDark">#21303C</Color>
     <Color x:Key="WindowButtonHoverForeground">#191A17</Color>
@@ -78,11 +69,9 @@
     <Color x:Key="WindowCloseForeground">#FFFFFF</Color>
     <Color x:Key="WindowCloseForegroundDark">#FFFFFF</Color>
 
-    <!-- тонкая рамка окна: показывает край и по ней же окно тянется мышью -->
     <Color x:Key="WindowBorder">#D3D0C7</Color>
     <Color x:Key="WindowBorderDark">#2C3A45</Color>
 
-    <!-- статусы -->
     <Color x:Key="SuccessText">#1F7A4C</Color>
     <Color x:Key="SuccessTextDark">#6FD3A2</Color>
     <Color x:Key="SuccessBackground">#EAF7F0</Color>
@@ -96,7 +85,6 @@
     <Color x:Key="ErrorBackground">#FDECEC</Color>
     <Color x:Key="ErrorBackgroundDark">#3A1F1F</Color>
 
-    <!-- цвета шаблона MAUI -->
     <Color x:Key="Primary">#FF911F</Color>
     <Color x:Key="PrimaryDark">#E8820F</Color>
     <Color x:Key="PrimaryDarkText">#191A17</Color>

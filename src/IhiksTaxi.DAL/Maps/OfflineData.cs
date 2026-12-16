@@ -1,6 +1,5 @@
 namespace IhiksTaxi.DAL;
 
-// офлайн-данные карты лежат папкой рядом с приложением; путь можно переопределить в настройках
 public static class OfflineData
 {
 	public const string FolderName = "offline-data";

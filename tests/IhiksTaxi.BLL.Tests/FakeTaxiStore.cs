@@ -3,7 +3,6 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.BLL.Tests;
 
-// простая заглушка хранилища для проверки логики авторизации без базы данных
 internal sealed class FakeTaxiStore : ITaxiStore
 {
 	private readonly List<(int Id, string FullName, string Phone, string Normalized, string Hash)> _passengers = new();

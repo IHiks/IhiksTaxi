@@ -4,7 +4,6 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.DAL.Tests;
 
-// локальный геокодер: адресный индекс + справочник мест (ТЦ, ТРК, микрорайоны)
 public class LocalGeocoderTests
 {
 	private const string Addresses = """
@@ -54,7 +53,6 @@ public class LocalGeocoderTests
 	[Test]
 	public void FindsHouseAddressedByPlaceInsteadOfStreet()
 	{
-		// дома в микрорайонах адресуются местом: «Московский микрорайон, 7»
 		var found = Search("Московский микрорайон", "7");
 
 		Assert.AreEqual("Московский микрорайон, 7", found[0].DisplayName);
@@ -64,7 +62,6 @@ public class LocalGeocoderTests
 	[Test]
 	public void FindsPlaceByTypeAndNameTogether()
 	{
-		// «трк» не часть названия, поэтому его убираем из запроса
 		var found = Search("ТРК Серебряный город", string.Empty);
 
 		Assert.AreEqual("ТРК «Серебряный Город»", found[0].DisplayName);
@@ -75,7 +72,6 @@ public class LocalGeocoderTests
 	[Test]
 	public void FindsPlaceByAlias()
 	{
-		// синоним из справочника ловит опечатку: «серебрянный» с двумя «н»
 		var found = Search("серебрянный город", string.Empty);
 
 		Assert.AreEqual("ТРК «Серебряный Город»", found[0].DisplayName);
@@ -94,7 +90,6 @@ public class LocalGeocoderTests
 	[Test]
 	public void KeepsHouseInPlaceDisplayNameWhenHouseIsUnknown()
 	{
-		// дома «3» у Тополя нет — точку берём от самого места, но номер не выбрасываем
 		var found = Search("Тополь", "3");
 
 		Assert.AreEqual("Тополь, 3", found[0].DisplayName);

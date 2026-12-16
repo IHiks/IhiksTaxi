@@ -19,6 +19,5 @@ public sealed class TripInfo
 	public string? VehicleColor { get; init; }
 	public int? Rating { get; init; }
 
-	// средняя оценка назначенного водителя; null — водитель ещё не назначен
 	public double? DriverRating { get; init; }
 }

@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace IhiksTaxi.DAL;
 
-// нужен dotnet-ef для создания миграций, берёт строку подключения здесь, а не из UI
 public class IhiksTaxiDbContextFactory : IDesignTimeDbContextFactory<IhiksTaxiDbContext>
 {
 	public IhiksTaxiDbContext CreateDbContext(string[] args)

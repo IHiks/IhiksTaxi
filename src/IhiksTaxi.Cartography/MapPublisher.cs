@@ -2,8 +2,6 @@ using System.Text.Json;
 
 namespace IhiksTaxi.Cartography;
 
-// Публичная часть библиотеки: принимает сцену и передаёт её странице карты.
-// Как устроены HTML, JavaScript и Leaflet внутри, наружу не выходит.
 public sealed class MapPublisher : IDisposable
 {
 	private readonly MapServer _server;

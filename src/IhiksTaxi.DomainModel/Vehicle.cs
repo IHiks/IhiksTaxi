@@ -6,7 +6,6 @@ public class Vehicle
 	public int DriverId { get; set; }
 	public string Brand { get; set; } = null!;
 	public string Model { get; set; } = null!;
-	// в БД колонка называется class, поэтому свойство VehicleClass
 	public string VehicleClass { get; set; } = null!;
 	public string Color { get; set; } = null!;
 	public string Plate { get; set; } = null!;

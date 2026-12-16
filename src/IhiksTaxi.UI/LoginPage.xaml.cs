@@ -18,7 +18,6 @@ public partial class LoginPage : ContentPage
 		Unloaded += (_, _) => WindowChrome.UntieWindowButtons(AppHeader);
 	}
 
-	// системные кнопки окна заменены своими, поэтому за разворотом следим сами
 	private void UpdateMaximizeGlyph(bool maximized)
 		=> MaximizeButton.Text = maximized ? "\uE923" : "\uE922";
 
@@ -28,7 +27,6 @@ public partial class LoginPage : ContentPage
 
 	private void OnCloseClicked(object? sender, EventArgs e) => WindowChrome.Close();
 
-	// потянуть окно за шапку — как в MainPage: шапку рисует страница
 	private void OnHeaderPanUpdated(object? sender, PanUpdatedEventArgs e)
 	{
 		switch (e.StatusType)
@@ -42,7 +40,6 @@ public partial class LoginPage : ContentPage
 		}
 	}
 
-	// двойной щелчок по шапке разворачивает окно, но по кнопкам окна — нет
 	private void OnHeaderDoubleTapped(object? sender, TappedEventArgs e)
 	{
 		var point = e.GetPosition(AppHeader);
@@ -52,7 +49,6 @@ public partial class LoginPage : ContentPage
 		WindowChrome.ToggleMaximize();
 	}
 
-	// форма входа короткая: при достатке места держим её по центру, при нехватке — прокрутка
 	private void CenterForm()
 	{
 		if (Scroller.Height <= 0 || FormContent.Height <= 0)

@@ -13,13 +13,8 @@ using WinUIWindow = Microsoft.UI.Xaml.Window;
 
 namespace IhiksTaxi.UI;
 
-// Системная плашка Windows убрана: шапку рисует сама страница. Здесь собраны
-// операции над окном — свернуть, развернуть, закрыть, потянуть за шапку,
-// перекрасить системную рамку под тему и подсветить кнопки окна.
 public static class WindowChrome
 {
-	// ширина блока кнопок окна: три кнопки по 40 плюс отступы.
-	// страница по ней понимает, где по шапке можно тянуть, а где кнопки
 	public const double ButtonsWidth = 148;
 
 #if WINDOWS
@@ -28,7 +23,6 @@ public static class WindowChrome
 	private const uint WmNcHitTest = 0x0084;
 	private const uint MonitorDefaultToNearest = 2;
 
-	// полоса у края окна, за которую оно тянется мышью, и коды кромок для NCHITTEST
 	private const int ResizeBorder = 7;
 	private const int HtLeft = 10;
 	private const int HtRight = 11;
@@ -39,15 +33,11 @@ public static class WindowChrome
 	private const int HtBottomLeft = 16;
 	private const int HtBottomRight = 17;
 
-	// оформление рамки окна (Windows 11): без этих атрибутов система рисует
-	// вокруг окна светлую полосу, которая в тёмной теме выдаёт себя полосой над шапкой
 	private const int DwmwaUseImmersiveDarkMode = 20;
 	private const int DwmwaUseImmersiveDarkModeLegacy = 19;
 	private const int DwmwaCaptionColor = 35;
 	private const int DwmwaBorderColor = 34;
 
-	// стиль окна: рамка изменения размера невидима, но по ней окно тянется
-	// мышью и работает прилипание к краям экрана
 	private const int GwlStyle = -16;
 	private const int WsCaption = 0x00C00000;
 	private const uint SwpNoZOrder = 0x0004;
@@ -150,7 +140,6 @@ public static class WindowChrome
 		Pressed,
 	}
 
-	// Делает элемент шапкой окна: убирает системную плашку и следит за разворотом.
 	public static void Attach(VisualElement header, Action<bool>? maximizedChanged = null)
 	{
 		Detach();
@@ -169,9 +158,6 @@ public static class WindowChrome
 #endif
 	}
 
-	// Развернуть окно на весь экран и вернуть обратно. Разворот делает сама
-	// система: она же запоминает прежний размер и место, поэтому возврат
-	// получается ровно таким, каким был.
 	public static void ToggleMaximize()
 	{
 #if WINDOWS
@@ -196,10 +182,6 @@ public static class WindowChrome
 	}
 
 #if WINDOWS
-	// Убирает у окна стиль заголовка: система перестаёт рисовать верхнюю плашку
-	// с названием и кнопками, и клиентская область начинается от самого верха.
-	// Рамку изменения размера не трогаем: она невидима, но по ней окно тянется
-	// мышью.
 	private static void RemoveSystemCaption(IntPtr hwnd)
 	{
 		try
@@ -231,9 +213,6 @@ public static class WindowChrome
 #endif
 	}
 
-	// Потянуть окно за шапку. Начало и продолжение — двумя вызовами, потому что
-	// смещение считаем не по пальцу/мыши в координатах элементов (они ездят
-	// вместе с окном), а по курсору на экране — так окно не «убегает» от мыши.
 	public static void DragStart()
 	{
 #if WINDOWS
@@ -242,8 +221,6 @@ public static class WindowChrome
 		if (_appWindow is null || !GetCursorPos(out var cursor))
 			return;
 
-		// развёрнутое окно не тянем: сначала пользователь возвращает его
-		// кнопкой, иначе окно уезжает вместе с экраном
 		if (IsMaximized)
 			return;
 
@@ -274,10 +251,6 @@ public static class WindowChrome
 #endif
 	}
 
-	// Цвет рамки системы не подчиняется теме приложения: перекрашиваем её сами.
-	// Рамка видна по краям окна, поэтому берём цвет страницы, а верхнюю полосу
-	// (её система красит цветом заголовка) — в тон шапке. Иначе по краям
-	// остаются полосы чужого цвета, похожие на пустоту.
 	public static void ApplyFrameTheme()
 	{
 #if WINDOWS
@@ -304,17 +277,11 @@ public static class WindowChrome
 #endif
 	}
 
-	// Windows ждёт цвет в порядке BGR, а не RGB
 	private static uint ToColorRef(Color color)
 		=> (uint)(((int)Math.Round(color.Blue * 255) << 16)
 			| ((int)Math.Round(color.Green * 255) << 8)
 			| (int)Math.Round(color.Red * 255));
 
-	// Кнопки шапки ведут себя как системные: наведение, нажатие и возврат красим
-	// здесь, по событиям указателя. В стиле это не работает: MAUI оставлял на
-	// кнопке цвет нажатия навсегда, и кнопка становилась оранжевой. Цвета берём
-	// из палитры в момент события, поэтому смена темы тоже ничего не оставляет
-	// «залипшим».
 	public static void TieWindowButtons(VisualElement owner, Button minimize, Button maximize, Button close)
 	{
 		UntieWindowButtons(owner);
@@ -329,7 +296,6 @@ public static class WindowChrome
 
 	private static void TieButton(VisualElement owner, Button button, bool isClose)
 	{
-		// у кнопки нет своих событий указателя: их даёт распознаватель жестов
 		var pointer = new PointerGestureRecognizer();
 		var state = new WindowButtonState(owner, button, pointer, isClose);
 
@@ -353,8 +319,6 @@ public static class WindowChrome
 	{
 		foreach (var state in _buttons.FindAll(item => ReferenceEquals(item.Owner, owner)))
 		{
-			// обработчики снимаем явно: иначе закрытые страницы остаются
-			// жить в своих кнопках и щёлкают цветами невидимых кнопок
 			state.Pointer.PointerEntered -= state.PointerEntered;
 			state.Pointer.PointerExited -= state.PointerExited;
 			state.Pointer.PointerPressed -= state.PointerPressed;
@@ -366,7 +330,6 @@ public static class WindowChrome
 		}
 	}
 
-	// состояние одной кнопки окна
 	private sealed class WindowButtonState
 	{
 		public WindowButtonState(VisualElement owner, Button button, PointerGestureRecognizer pointer, bool isClose)
@@ -384,7 +347,6 @@ public static class WindowChrome
 		public bool Hovered { get; set; }
 		public bool Pressed { get; set; }
 
-		// обработчики храним, чтобы их можно было отцепить
 		public EventHandler<PointerEventArgs> PointerEntered { get; set; } = null!;
 		public EventHandler<PointerEventArgs> PointerExited { get; set; } = null!;
 		public EventHandler<PointerEventArgs> PointerPressed { get; set; } = null!;
@@ -413,7 +375,6 @@ public static class WindowChrome
 		Paint(state);
 	}
 
-	// смена темы во время наведения не должна оставить цвет прошлой темы
 	private static bool _themeHooked;
 
 	private static void EnsureThemeHook()
@@ -432,8 +393,6 @@ public static class WindowChrome
 			Paint(state);
 	}
 
-	// Окно свернули или увели с экрана — указатель ушёл вместе с ним, но
-	// сообщения об уходе мыши не будет. Сбрасываем подсветку сами.
 	private static Microsoft.Maui.Controls.Window? _hookedWindow;
 
 	private static void HookWindowState()
@@ -467,7 +426,6 @@ public static class WindowChrome
 		}
 	}
 
-	// Красит кнопку окна под текущее состояние указателя.
 	private static void Paint(WindowButtonState state)
 	{
 		var button = state.Button;
@@ -502,7 +460,6 @@ public static class WindowChrome
 			: ThemeColor("WindowButtonHoverForeground");
 	}
 
-	// цвет из палитры по текущей теме
 	private static Color ThemeColor(string key)
 	{
 		var name = ThemeService.IsDark ? key + "Dark" : key;
@@ -550,8 +507,6 @@ public static class WindowChrome
 				appWindow.Changed += OnWindowChanged;
 			}
 
-			// системную плашку убираем через стиль окна: WinUI возвращает свою
-			// шапку при активации, а стиль держится до явного изменения
 			RemoveSystemCaption(hwnd);
 
 			HookWindow(hwnd);
@@ -586,14 +541,9 @@ public static class WindowChrome
 	{
 		try
 		{
-			// без этого окно без системного заголовка разворачивается на весь
-			// монитор и закрывает панель задач. Задаём рабочую область.
 			if (message == WmGetMinMaxInfo && lParam != IntPtr.Zero)
 				ClampMaximizedBounds(hwnd, lParam);
 
-			// у окна со своей шапкой видимая кромка не совпадает с системной
-			// рамкой: тянуть за неё мышью не получается. Считаем кромку сами.
-			// Развёрнутое окно не тянется — там кромок нет.
 			if (message == WmNcHitTest && lParam != IntPtr.Zero && !IsMaximized)
 			{
 				var edge = ResizeEdge(hwnd, lParam);
@@ -609,8 +559,6 @@ public static class WindowChrome
 		return DefSubclassProc(hwnd, message, wParam, lParam);
 	}
 
-	// Кромка окна по координатам курсора: возвращает код кромки для NCHITTEST
-	// или 0, если курсор не у края.
 	private static int ResizeEdge(IntPtr hwnd, IntPtr lParam)
 	{
 		if (!GetWindowRect(hwnd, out var rect))
@@ -624,7 +572,6 @@ public static class WindowChrome
 		int right = rect.Right - screenX;
 		int bottom = rect.Bottom - screenY;
 
-		// курсор далеко за окном — не наша кромка
 		if (left < -ResizeBorder || top < -ResizeBorder
 			|| right < -ResizeBorder || bottom < -ResizeBorder)
 			return 0;
@@ -654,9 +601,6 @@ public static class WindowChrome
 		return 0;
 	}
 
-	// толщина невидимой рамки изменения размера, снятая с обычного окна.
-	// В развёрнутом окне она выходит за рабочую область, поэтому клиентская
-	// часть ровно совпадает с ней и ничего не обрезается.
 	private static int _frameX = 8;
 	private static int _frameY = 8;
 
@@ -677,7 +621,6 @@ public static class WindowChrome
 		Marshal.StructureToPtr(minMax, lParam, false);
 	}
 
-	// рамка = разница между окном и его клиентской частью, пополам
 	private static void MeasureFrame(IntPtr hwnd)
 	{
 		if (!GetWindowRect(hwnd, out var window) || !GetClientRect(hwnd, out var client))
@@ -686,8 +629,6 @@ public static class WindowChrome
 		int clientWidth = client.Right - client.Left;
 		int clientHeight = client.Bottom - client.Top;
 
-		// у свёрнутого окна клиентской части нет: тогда разница — размер значка
-		// на панели задач, и мерить по ней рамку нельзя
 		if (clientWidth <= 0 || clientHeight <= 0)
 			return;
 
@@ -703,13 +644,10 @@ public static class WindowChrome
 
 	private static void OnWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
 	{
-		// WinUI может вернуть системную плашку при перестройке окна — снимаем её
 		var hwnd = MainHandle();
 		if (hwnd != IntPtr.Zero)
 			RemoveSystemCaption(hwnd);
 
-		// состояние разворота меняет сама система: по этому событию обновляем
-		// значок кнопки, в том числе когда окно развернули двойным щелчком
 		NotifyMaximized();
 	}
 

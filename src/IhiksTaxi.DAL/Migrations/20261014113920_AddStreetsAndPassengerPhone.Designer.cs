@@ -15,7 +15,6 @@ namespace IhiksTaxi.DAL.Migrations
     [Migration("20261014113920_AddStreetsAndPassengerPhone")]
     partial class AddStreetsAndPassengerPhone
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

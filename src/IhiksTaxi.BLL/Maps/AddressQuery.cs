@@ -1,6 +1,5 @@
 namespace IhiksTaxi.BLL;
 
-// разбор строки из одного поля ввода адреса «улица, дом»
 public static class AddressQuery
 {
 	public static (string Street, string House) Parse(string? input)
@@ -13,7 +12,6 @@ public static class AddressQuery
 		var street = comma < 0 ? text : text[..comma].Trim();
 		var house = comma < 0 ? string.Empty : text[(comma + 1)..].Trim();
 
-		// запятой может не быть: «Ленина 12» — номер дома стоит последним словом
 		if (house.Length == 0)
 			(street, house) = SplitTrailingHouse(street);
 

@@ -15,7 +15,6 @@ namespace IhiksTaxi.DAL.Migrations
     [Migration("20261014064345_InitialCreate")]
     partial class InitialCreate
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

@@ -46,7 +46,6 @@ public class SettingsViewModel : ObservableObject
 		}
 	}
 
-	// строка результата появляется только после проверки, а не висит постоянно
 	public bool HasStatus => !string.IsNullOrWhiteSpace(_connectionStatus);
 
 	private bool _isBusy;

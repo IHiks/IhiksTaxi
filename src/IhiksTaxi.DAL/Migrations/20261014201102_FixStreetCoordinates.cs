@@ -4,14 +4,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace IhiksTaxi.DAL.Migrations
 {
-    /// <inheritdoc />
     public partial class FixStreetCoordinates : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // координаты справочника были выдуманы в ЛР3 и не совпадали с реальными улицами Иванова.
-            // значения ниже взяты их открытых данных OpenStreetMap (проверено через геокодер Photon).
             migrationBuilder.Sql(@"
                 UPDATE street SET latitude = 57.007628, longitude = 40.972188 WHERE id = 1;
                 UPDATE street SET latitude = 57.011455, longitude = 40.987637 WHERE id = 2;
@@ -34,10 +30,8 @@ namespace IhiksTaxi.DAL.Migrations
                 UPDATE street SET latitude = 56.993707, longitude = 41.016269 WHERE id = 19;");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // возвращаем прежние (ошибочные) значения справочника из ЛР3
             migrationBuilder.Sql(@"
                 UPDATE street SET latitude = 56.993800, longitude = 40.977600 WHERE id = 1;
                 UPDATE street SET latitude = 56.990600, longitude = 40.983100 WHERE id = 2;

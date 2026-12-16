@@ -5,11 +5,8 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.DAL;
 
-// маршрут строим прямо в приложении по локальному графу дорог (данные OpenStreetMap),
-// без внешнего роутера: алгоритм Дейкстры по времени проезда, с учётом односторонних улиц
 public sealed class LocalRouteService : IRouteService
 {
-	// если ближайшая дорога дальше этого расстояния — точка вне зоны покрытия
 	private const double MaxSnapMeters = 3000;
 
 	private readonly string _graphPath;

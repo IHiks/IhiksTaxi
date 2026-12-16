@@ -18,12 +18,12 @@
 
 ## Структура
 
-- `IhiksTaxi.Interfaces` — контракты и DTO.
-- `IhiksTaxi.DomainModel` — сущности предметной области.
-- `IhiksTaxi.DAL` — EF Core, миграции и источники данных.
-- `IhiksTaxi.BLL` — бизнес-логика и регистрация зависимостей.
-- `IhiksTaxi.UI` — XAML, ViewModel и операции окна Windows.
-- `IhiksTaxi.Cartography` — сцена карты и локальный сервер страницы Leaflet.
+- `IhiksTaxi.Interfaces` - контракты и DTO.
+- `IhiksTaxi.DomainModel` - сущности предметной области.
+- `IhiksTaxi.DAL` - EF Core, миграции и источники данных.
+- `IhiksTaxi.BLL` - бизнес-логика и регистрация зависимостей.
+- `IhiksTaxi.UI` - XAML, ViewModel и операции окна Windows.
+- `IhiksTaxi.Cartography` - сцена карты и локальный сервер страницы Leaflet.
 
 Классы геокодинга, маршрутов и состояния карты собраны в папках `Maps` соответствующих слоёв. Тесты BLL и локального геокодера находятся в `tests`.
 
@@ -31,7 +31,7 @@
 
 Нужны Windows, .NET 8 SDK, инструменты .NET MAUI для Windows и PostgreSQL. Откройте `IhiksTaxi.sln` в Visual Studio и выберите стартовым проектом `IhiksTaxi.UI`.
 
-Строка подключения задаётся переменной окружения `IHIKSTAXI_CONNECTION` либо локальным файлом `src/IhiksTaxi.UI/taxi.settings.json` с полями `Host`, `Port`, `Database`, `Username`, `Password`. Файл с паролем не хранится в Git и при сборке копируется рядом с приложением. Имя БД по умолчанию — `IhiksTaxiCourse`.
+Строка подключения задаётся переменной окружения `IHIKSTAXI_CONNECTION` либо локальным файлом `src/IhiksTaxi.UI/taxi.settings.json` с полями `Host`, `Port`, `Database`, `Username`, `Password`. Файл с паролем не хранится в Git и при сборке копируется рядом с приложением. Имя БД по умолчанию - `IhiksTaxiCourse`.
 
 Для новой отдельной БД схему можно подготовить миграциями:
 
@@ -47,6 +47,6 @@ dotnet test tests/IhiksTaxi.BLL.Tests -c Debug
 dotnet test tests/IhiksTaxi.DAL.Tests -c Debug
 ```
 
-Выходная папка UI — `C:\IhiksTaxiApp\bin`, чтобы запуск WinUI не зависел от кириллицы в пути репозитория. Локальные данные карты копируются из `src/IhiksTaxi.UI/offline-data`; для их обновления есть `tools/offline-prep/prepare_offline_data.py`.
+Выходная папка UI - `C:\IhiksTaxiApp\bin`, чтобы запуск WinUI не зависел от кириллицы в пути репозитория. Локальные данные карты копируются из `src/IhiksTaxi.UI/offline-data`; для их обновления есть `tools/offline-prep/prepare_offline_data.py`.
 
-Данные карты — © OpenStreetMap contributors (ODbL), отображение — Leaflet. Атрибуция также показана на карте.
+Данные карты - © OpenStreetMap contributors (ODbL), отображение - Leaflet. Атрибуция также показана на карте.

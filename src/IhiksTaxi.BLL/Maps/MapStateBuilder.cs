@@ -3,8 +3,6 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.BLL;
 
-// собирает состояние карты: какие точки А/Б показать и где нарисовать машины.
-// функция чистая — только читает входные данные, ничего не сохраняет и не меняет адрес водителя.
 public static class MapStateBuilder
 {
 	public static MapState Build(
@@ -35,8 +33,6 @@ public static class MapStateBuilder
 		var cars = new List<MapCar>();
 		var assignedDriverId = activeTrip?.DriverId;
 
-		// машина водителя, назначенного на текущую поездку: показываем по демонстрационному
-		// положению, которое зависит от статуса поездки, а не от постоянного адреса водителя
 		if (activeTrip is not null && assignedDriverId is not null)
 		{
 			var driver = drivers.FirstOrDefault(d => d.DriverId == assignedDriverId);
@@ -60,8 +56,6 @@ public static class MapStateBuilder
 			}
 		}
 
-		// свободные водители — по своим реальным адресам; назначенного водителя сюда не добавляем,
-		// чтобы на карте не было двух машин одного человека
 		foreach (var driver in drivers)
 		{
 			if (driver.HasActiveTrip || driver.Point is null || driver.DriverId == assignedDriverId)

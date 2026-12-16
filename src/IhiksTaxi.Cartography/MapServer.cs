@@ -4,8 +4,6 @@ using System.Text;
 
 namespace IhiksTaxi.Cartography;
 
-// WebView2 не умеет читать локальные файлы через fetch, поэтому данные карты
-// отдаются крошечным HTTP-сервером только на loopback-адресе 127.0.0.1
 internal sealed class MapServer : IDisposable
 {
 	private const int FirstPort = 5137;
@@ -36,7 +34,6 @@ internal sealed class MapServer : IDisposable
 
 	public bool HasMapPage => _listener is not null && File.Exists(Path.Combine(_root, "map", "index.html"));
 
-	// текущая сцена отдаётся страницей как /map/route.json
 	public void SetRoute(string json) => _routeJson = json;
 
 	private volatile string _routeJson = "{}";
@@ -53,7 +50,6 @@ internal sealed class MapServer : IDisposable
 			}
 			catch (SocketException)
 			{
-				// порт занят — берём следующий
 			}
 		}
 
@@ -111,7 +107,6 @@ internal sealed class MapServer : IDisposable
 			}
 			catch
 			{
-				// обрыв соединения клиентом не должен останавливать сервер
 			}
 		}
 	}

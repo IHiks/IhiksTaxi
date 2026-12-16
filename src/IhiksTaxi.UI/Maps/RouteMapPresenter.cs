@@ -3,8 +3,6 @@ using IhiksTaxi.Cartography;
 
 namespace IhiksTaxi.UI;
 
-// Связка между состоянием поездки и библиотекой карты: переводит MapState
-// в MapScene. Сам показ карты (HTML, JavaScript, Leaflet) — внутри библиотеки.
 public sealed class RouteMapPresenter
 {
 	private readonly MapPublisher _map;

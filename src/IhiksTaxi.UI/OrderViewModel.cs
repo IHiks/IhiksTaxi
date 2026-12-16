@@ -23,10 +23,8 @@ public class OrderViewModel : ObservableObject
 	private IReadOnlyList<DriverMapPoint> _driverPoints = Array.Empty<DriverMapPoint>();
 	private FareEstimate? _lastEstimate;
 
-	// дорожная линия подъезда водителя к точке подачи, пока он едет к пассажиру
 	private string? _approachGeometry;
 
-	// точки активной поездки, найденные заново после запуска (в самой поездке хранятся только адреса)
 	private GeocodeResult? _activeFrom;
 	private GeocodeResult? _activeTo;
 
@@ -292,9 +290,6 @@ public class OrderViewModel : ObservableObject
 
 	public async Task LoadActiveTripAsync()
 	{
-		// завершённую поездку заново не спрашиваем: в базе она уже не активна,
-		// а на экране её ещё нужно оценить — иначе карточка пропадала при
-		// переходе в другое меню и обратно
 		if (ActiveTrip is not null && TripStatusRules.IsTerminal(ActiveTrip.StatusName))
 			return;
 
@@ -324,8 +319,6 @@ public class OrderViewModel : ObservableObject
 		}
 	}
 
-	// при запуске у активной поездки есть только адреса: пробуем найти их точки,
-	// чтобы показать маршрут и машину; если не вышло — карта покажет хотя бы водителей
 	private async Task ResolveActiveAddressesAsync(TripInfo trip)
 	{
 		if (FromResolved is null)
@@ -383,8 +376,6 @@ public class OrderViewModel : ObservableObject
 			_approachGeometry));
 	}
 
-	// пока водитель едет к пассажиру, строим дорожный путь от его места до точки подачи,
-	// чтобы машина на карте ехала по дорогам, а не по прямой
 	private async Task RefreshApproachRouteAsync()
 	{
 		_approachGeometry = null;
@@ -417,7 +408,6 @@ public class OrderViewModel : ObservableObject
 		SelectedTariff = option.Info;
 	}
 
-	// подсказки по текущему тексту поля; каждое новое нажатие клавиши отменяет предыдущий поиск
 	private async Task SearchSuggestionsAsync(bool isFrom)
 	{
 		var cts = new CancellationTokenSource();
@@ -449,11 +439,9 @@ public class OrderViewModel : ObservableObject
 		}
 		catch (OperationCanceledException)
 		{
-			// поиск уже устарел, результаты прежнего запроса показывать не нужно
 		}
 		catch (Exception ex)
 		{
-			// старые подсказки и выбранный адрес не трогаем, сообщаем о сбое
 			if (token.IsCancellationRequested)
 				return;
 
@@ -655,7 +643,6 @@ public class OrderViewModel : ObservableObject
 			SetActive(trip);
 			Message = null;
 
-			// поездка завершена — водитель остался в точке Б, перечитываем его положение
 			if (trip.StatusName == TripStatusNames.Completed)
 				await LoadDriverPointsAsync();
 
@@ -721,7 +708,6 @@ public class OrderViewModel : ObservableObject
 		}
 	}
 
-	// оценку можно не ставить: просто закрываем завершённую поездку и возвращаемся к заказу
 	private void SkipRate()
 	{
 		SetActive(null);

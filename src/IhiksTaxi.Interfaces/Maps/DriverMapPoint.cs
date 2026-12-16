@@ -1,6 +1,5 @@
 namespace IhiksTaxi.Interfaces;
 
-// где находится водитель на карте; точка берётся из улицы водителя (CurrentStreet)
 public sealed class DriverMapPoint
 {
 	public int DriverId { get; init; }

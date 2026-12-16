@@ -5,8 +5,6 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.DAL;
 
-// адрес ищем у Photon (Komoot) — публичный сервис геокодирования на данных OpenStreetMap;
-// без ключа, возвращает координаты домов Иванова; лимитируем частоту и кэшируем результаты
 public sealed class PhotonGeocoder : IGeocoder
 {
 	private const string PhotonBaseUrl = "https://photon.komoot.io";

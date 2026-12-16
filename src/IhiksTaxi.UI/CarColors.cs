@@ -3,7 +3,6 @@ using Microsoft.Maui.Graphics;
 
 namespace IhiksTaxi.UI;
 
-// сопоставление названия цвета автомобиля (как хранится в БД) и цвета-плашки для интерфейса
 public static class CarColors
 {
 	private static readonly Dictionary<string, Color> Known = new()

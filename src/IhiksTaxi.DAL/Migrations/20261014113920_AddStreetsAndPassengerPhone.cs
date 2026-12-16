@@ -5,10 +5,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace IhiksTaxi.DAL.Migrations
 {
-    /// <inheritdoc />
     public partial class AddStreetsAndPassengerPhone : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
@@ -64,8 +62,6 @@ namespace IhiksTaxi.DAL.Migrations
                 principalColumn: "id",
                 onDelete: ReferentialAction.SetNull);
 
-            // справочник улиц Иванова взят из лабораторной работы №3 (db/StreetDirectory.sql).
-            // идентификаторы 1..20 закреплены явно, чтобы совпадать с картой города из RouteCalculator.
             migrationBuilder.Sql(@"
                 INSERT INTO street (id, name, latitude, longitude) VALUES
                     (1,  'пр-т Ленина',           56.993800, 40.977600),
@@ -96,7 +92,6 @@ namespace IhiksTaxi.DAL.Migrations
                 UPDATE driver SET current_street_id = 2  WHERE id = 4;");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropForeignKey(

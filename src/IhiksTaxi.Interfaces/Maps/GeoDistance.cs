@@ -2,8 +2,6 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.Interfaces;
 
-// расстояние по прямой между двумя точками земли; нужно для выбора ближайшего водителя
-// и как резерв, когда дорожный роутер недоступен
 public static class GeoDistance
 {
 	private const double EarthRadiusKm = 6371.0;

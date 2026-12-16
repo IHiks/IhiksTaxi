@@ -1,6 +1,5 @@
 namespace IhiksTaxi.Interfaces;
 
-// результат одного адреса из геокодера; Exact — точный дом, FromPlaceIndex — точка из справочника мест
 public sealed class GeocodeResult
 {
 	public string DisplayName { get; init; } = null!;

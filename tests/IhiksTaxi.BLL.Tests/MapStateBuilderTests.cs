@@ -124,7 +124,6 @@ public class MapStateBuilderTests
 		Assert.IsNull(car.Target);
 		Assert.AreEqual(0, car.DurationMs);
 
-		// назначенный водитель не появляется второй раз среди свободных
 		Assert.IsFalse(state.Cars.Any(c => !c.IsAssigned && c.DriverId == 1));
 		Assert.IsTrue(state.Cars.Any(c => !c.IsAssigned && c.DriverId == 2));
 	}
@@ -206,7 +205,6 @@ public class MapStateBuilderTests
 		var second = MapStateBuilder.Build(drivers, Pickup, "Откуда", Destination, "Куда",
 			null, Trip(TripStatusNames.PassengerPickedUp));
 
-		// постоянная координата водителя осталась прежней
 		Assert.AreEqual(Origin, drivers[0].Point);
 
 		Assert.AreEqual(first.Cars.Single(c => c.IsAssigned).Point,

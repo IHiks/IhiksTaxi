@@ -16,7 +16,6 @@ public sealed class TripService
 		_geocoder = geocoder;
 	}
 
-	// ищем адрес с домом в геокодере; если сервис не нашёл — берём центр улицы из справочника
 	public async Task<IReadOnlyList<GeocodeResult>> FindAddressesAsync(string street, string house,
 		CancellationToken ct = default)
 	{
@@ -47,7 +46,6 @@ public sealed class TripService
 		};
 	}
 
-	// подсказки по строке из одного поля: «улица, дом»
 	public Task<IReadOnlyList<GeocodeResult>> SearchAddressesAsync(string query,
 		CancellationToken ct = default)
 	{
@@ -58,7 +56,6 @@ public sealed class TripService
 		return FindAddressesAsync(street, house, ct);
 	}
 
-	// расстояние и время считает дорожный роутер по координатам улиц, стоимость — по выбранному тарифу
 	public async Task<FareEstimate> EstimateAsync(int fromStreetId, int toStreetId, int tariffId,
 		CancellationToken ct = default)
 	{
@@ -69,7 +66,6 @@ public sealed class TripService
 		return await EstimateAsync(from, to, tariffId, ct);
 	}
 
-	// тот же расчёт, но по конкретным точкам адреса с домом
 	public async Task<FareEstimate> EstimateAsync(GeoPoint from, GeoPoint to, int tariffId,
 		CancellationToken ct = default)
 	{
@@ -88,8 +84,6 @@ public sealed class TripService
 		};
 	}
 
-	// линия подъезда водителя к точке подачи: нужна карте, чтобы показать движение по дорогам,
-	// а не по прямой; null — дорожного пути нет, тогда карта нарисует прямую
 	public async Task<string?> GetApproachGeometryAsync(GeoPoint origin, GeoPoint pickup,
 		CancellationToken ct = default)
 	{
@@ -148,7 +142,6 @@ public sealed class TripService
 		return await GetRequiredTripAsync(tripId, ct);
 	}
 
-	// создание поездки по уже найденным точкам адреса (пункт А и пункт Б подтверждены пользователем)
 	public async Task<TripInfo> CreateTripAsync(int passengerId, int tariffId,
 		(string Name, string House, GeoPoint Point) fromAddress,
 		(string Name, string House, GeoPoint Point) toAddress, CancellationToken ct = default)
@@ -203,7 +196,6 @@ public sealed class TripService
 
 		await _store.SetStatusAsync(tripId, next, ct);
 
-		// завершив поездку, водитель остаётся на улице назначения и следующую поездку берёт оттуда
 		if (next == TripStatusNames.Completed)
 			await ParkDriverAtDestinationAsync(trip, ct);
 
@@ -234,8 +226,6 @@ public sealed class TripService
 		await _store.SetRatingAsync(tripId, rate, ct);
 	}
 
-	// после завершения поездки привязываем водителя к улице точки назначения,
-	// чтобы он не возвращался на прежнее место
 	private async Task ParkDriverAtDestinationAsync(TripInfo trip, CancellationToken ct)
 	{
 		if (trip.DriverId is null)
@@ -282,7 +272,6 @@ public sealed class TripService
 		=> streets.FirstOrDefault(s => s.Id == streetId)
 			?? throw new InvalidOperationException($"Улица {role} не найдена.");
 
-	// улицу из справочника находим без учёта типа и порядка слов: «проспект Ленина» == «Ленина проспект»
 	private static bool NameMatches(string stored, string requested)
 	{
 		var a = Normalize(stored);

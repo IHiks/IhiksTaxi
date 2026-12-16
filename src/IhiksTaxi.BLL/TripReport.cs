@@ -2,11 +2,8 @@ using IhiksTaxi.Interfaces;
 
 namespace IhiksTaxi.BLL;
 
-// Отчёт по поездкам пассажира в виде CSV. Только собирает текст: файл
-// записывает интерфейс, поэтому функцию можно проверить тестом.
 public static class TripReport
 {
-	// Excel с русской локалью ждёт точку с запятой между колонками
 	private const char Separator = ';';
 
 	private static readonly string[] Headers =
@@ -44,7 +41,6 @@ public static class TripReport
 		return text.ToString();
 	}
 
-	// адрес может содержать разделитель или кавычку — такой текст берём в кавычки
 	private static string Cell(string value)
 	{
 		if (value.IndexOfAny(new[] { Separator, '"', '\n', '\r' }) < 0)
