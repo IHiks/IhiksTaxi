@@ -5,9 +5,9 @@ namespace IhiksTaxi.BLL.Tests;
 
 public class AuthServiceTests
 {
-	private static AuthService CreateService(out FakeTaxiStore store)
+	private static AuthService CreateService(out FakeTaxiUnitOfWork store)
 	{
-		store = new FakeTaxiStore();
+		store = new FakeTaxiUnitOfWork();
 		return new AuthService(store);
 	}
 
@@ -20,6 +20,10 @@ public class AuthServiceTests
 
 		Assert.Greater(passenger.Id, 0);
 		Assert.IsTrue(await store.PhoneExistsAsync("79001234567"));
+		var hash = store.PassengerRows.Items.Single().PasswordHash;
+		Assert.AreNotEqual("secret123", hash);
+		Assert.IsTrue(PasswordHasher.Verify("secret123", hash));
+		Assert.AreEqual(1, store.SaveCount);
 	}
 
 	[Test]

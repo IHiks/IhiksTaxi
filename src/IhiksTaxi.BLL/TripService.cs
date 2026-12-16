@@ -5,13 +5,13 @@ namespace IhiksTaxi.BLL;
 
 public sealed class TripService
 {
-	private readonly ITaxiStore _store;
+	private readonly ITaxiUnitOfWorkFactory _factory;
 	private readonly IRouteService _routes;
 	private readonly IGeocoder _geocoder;
 
-	public TripService(ITaxiStore store, IRouteService routes, IGeocoder geocoder)
+	public TripService(ITaxiUnitOfWorkFactory factory, IRouteService routes, IGeocoder geocoder)
 	{
-		_store = store;
+		_factory = factory;
 		_routes = routes;
 		_geocoder = geocoder;
 	}
@@ -27,7 +27,7 @@ public sealed class TripService
 		if (found.Count > 0)
 			return found;
 
-		var streets = await _store.GetStreetsAsync(ct);
+		var streets = await GetStreetsAsync(ct);
 		var center = streets.FirstOrDefault(s => NameMatches(s.Name, trimmedStreet))
 			?? streets.FirstOrDefault(s => trimmedStreet.Length >= 4 && s.Name.Contains(trimmedStreet, StringComparison.OrdinalIgnoreCase));
 
@@ -59,7 +59,7 @@ public sealed class TripService
 	public async Task<FareEstimate> EstimateAsync(int fromStreetId, int toStreetId, int tariffId,
 		CancellationToken ct = default)
 	{
-		var streets = await _store.GetStreetsAsync(ct);
+		var streets = await GetStreetsAsync(ct);
 		var from = FindStreet(streets, fromStreetId, "отправления").ToGeoPoint();
 		var to = FindStreet(streets, toStreetId, "назначения").ToGeoPoint();
 
@@ -70,7 +70,8 @@ public sealed class TripService
 		CancellationToken ct = default)
 	{
 		var route = await _routes.GetRouteAsync(from, to, ct);
-		var tariff = await _store.GetTariffAsync(tariffId, ct)
+		await using var db = await _factory.CreateAsync(ct);
+		var tariff = await db.Queries.GetTariffAsync(tariffId, ct)
 			?? throw new InvalidOperationException("Тариф не найден.");
 		var cost = FareCalculator.Calculate(tariff, route.DistanceKm, route.DurationMin);
 
@@ -91,55 +92,52 @@ public sealed class TripService
 		return route.IsRoadRoute ? route.Geometry : null;
 	}
 
-	public Task<IReadOnlyList<TariffInfo>> GetTariffsAsync(CancellationToken ct = default)
-		=> _store.GetTariffsAsync(ct);
+	public async Task<IReadOnlyList<TariffInfo>> GetTariffsAsync(CancellationToken ct = default)
+	{
+		await using var db = await _factory.CreateAsync(ct);
+		return await db.Queries.GetTariffsAsync(ct);
+	}
 
-	public Task<IReadOnlyList<StreetInfo>> GetStreetsAsync(CancellationToken ct = default)
-		=> _store.GetStreetsAsync(ct);
+	public async Task<IReadOnlyList<StreetInfo>> GetStreetsAsync(CancellationToken ct = default)
+	{
+		await using var db = await _factory.CreateAsync(ct);
+		return await db.Queries.GetStreetsAsync(ct);
+	}
 
-	public Task<IReadOnlyList<DriverMapPoint>> GetDriverMapPointsAsync(CancellationToken ct = default)
-		=> _store.GetDriverMapPointsAsync(ct);
+	public async Task<IReadOnlyList<DriverMapPoint>> GetDriverMapPointsAsync(CancellationToken ct = default)
+	{
+		await using var db = await _factory.CreateAsync(ct);
+		return await db.Queries.GetDriverMapPointsAsync(ct);
+	}
 
-	public Task<PassengerInfo?> GetPassengerAsync(int passengerId, CancellationToken ct = default)
-		=> _store.GetPassengerAsync(passengerId, ct);
+	public async Task<PassengerInfo?> GetPassengerAsync(int passengerId, CancellationToken ct = default)
+	{
+		await using var db = await _factory.CreateAsync(ct);
+		return await db.Queries.GetPassengerAsync(passengerId, ct);
+	}
 
-	public Task<TripInfo?> GetActiveTripAsync(int passengerId, CancellationToken ct = default)
-		=> _store.GetActiveTripAsync(passengerId, ct);
+	public async Task<TripInfo?> GetActiveTripAsync(int passengerId, CancellationToken ct = default)
+	{
+		await using var db = await _factory.CreateAsync(ct);
+		return await db.Queries.GetActiveTripAsync(passengerId, ct);
+	}
 
-	public Task<IReadOnlyList<TripInfo>> GetHistoryAsync(int passengerId, CancellationToken ct = default)
-		=> _store.GetHistoryAsync(passengerId, ct);
+	public async Task<IReadOnlyList<TripInfo>> GetHistoryAsync(int passengerId, CancellationToken ct = default)
+	{
+		await using var db = await _factory.CreateAsync(ct);
+		return await db.Queries.GetHistoryAsync(passengerId, ct);
+	}
 
 	public async Task<TripInfo> CreateTripAsync(int passengerId, int tariffId, int fromStreetId, string fromHouse,
 		int toStreetId, string toHouse, CancellationToken ct = default)
 	{
-		var streets = await _store.GetStreetsAsync(ct);
+		var streets = await GetStreetsAsync(ct);
 		var fromStreet = FindStreet(streets, fromStreetId, "отправления");
 		var toStreet = FindStreet(streets, toStreetId, "назначения");
 
-		var route = await _routes.GetRouteAsync(fromStreet.ToGeoPoint(), toStreet.ToGeoPoint(), ct);
-
-		var tariff = await _store.GetTariffAsync(tariffId, ct)
-			?? throw new InvalidOperationException("Тариф не найден.");
-
-		var cost = FareCalculator.Calculate(tariff, route.DistanceKm, route.DurationMin);
-
-		var tripId = await _store.CreateTripAsync(new NewTrip
-		{
-			PassengerId = passengerId,
-			TariffId = tariffId,
-			FromAddress = ComposePlace(fromStreet.Name, fromHouse),
-			ToAddress = ComposePlace(toStreet.Name, toHouse),
-			DistanceKm = route.DistanceKm,
-			DurationMin = route.DurationMin,
-			Cost = cost,
-		}, ct);
-
-		var assigned = await AssignDriverAsync(tripId, tariffId, fromStreet.ToGeoPoint(), ct);
-		await _store.SetStatusAsync(tripId, assigned
-			? TripStatusNames.DriverAssigned
-			: TripStatusNames.SearchingDriver, ct);
-
-		return await GetRequiredTripAsync(tripId, ct);
+		return await CreateTripAsync(passengerId, tariffId,
+			(fromStreet.Name, fromHouse, fromStreet.ToGeoPoint()),
+			(toStreet.Name, toHouse, toStreet.ToGeoPoint()), ct);
 	}
 
 	public async Task<TripInfo> CreateTripAsync(int passengerId, int tariffId,
@@ -148,12 +146,14 @@ public sealed class TripService
 	{
 		var route = await _routes.GetRouteAsync(fromAddress.Point, toAddress.Point, ct);
 
-		var tariff = await _store.GetTariffAsync(tariffId, ct)
+		await using var db = await _factory.CreateAsync(ct);
+		var tariff = await db.Queries.GetTariffAsync(tariffId, ct)
 			?? throw new InvalidOperationException("Тариф не найден.");
 
 		var cost = FareCalculator.Calculate(tariff, route.DistanceKm, route.DurationMin);
 
-		var tripId = await _store.CreateTripAsync(new NewTrip
+		await db.BeginTransactionAsync(ct);
+		var trip = new Trip
 		{
 			PassengerId = passengerId,
 			TariffId = tariffId,
@@ -162,55 +162,77 @@ public sealed class TripService
 			DistanceKm = route.DistanceKm,
 			DurationMin = route.DurationMin,
 			Cost = cost,
-		}, ct);
+			CreatedAt = DateTime.Now,
+			TripStatusId = StatusId(db, TripStatusNames.Created),
+		};
+		db.Trips.Add(trip);
+		await db.SaveAsync(ct);
 
-		var assigned = await AssignDriverAsync(tripId, tariffId, fromAddress.Point, ct);
-		await _store.SetStatusAsync(tripId, assigned
+		var assigned = await AssignDriverAsync(db, trip.Id, tariffId, fromAddress.Point, ct);
+		trip.TripStatusId = StatusId(db, assigned
 			? TripStatusNames.DriverAssigned
-			: TripStatusNames.SearchingDriver, ct);
+			: TripStatusNames.SearchingDriver);
+		await db.SaveAsync(ct);
+		var result = await GetRequiredTripAsync(db, trip.Id, ct);
+		await db.CommitAsync(ct);
 
-		return await GetRequiredTripAsync(tripId, ct);
+		return result;
 	}
 
 	public async Task<TripInfo> SearchDriverAsync(int tripId, CancellationToken ct = default)
 	{
-		var trip = await GetRequiredTripAsync(tripId, ct);
+		await using var db = await _factory.CreateAsync(ct);
+		await db.BeginTransactionAsync(ct);
+		var trip = await GetRequiredTripAsync(db, tripId, ct);
 
 		if (trip.StatusName != TripStatusNames.SearchingDriver)
 			throw new InvalidOperationException("Поиск водителя возможен только до его назначения.");
 
-		var assigned = await AssignDriverAsync(tripId, trip.TariffId, null, ct);
-		await _store.SetStatusAsync(tripId, assigned
+		var assigned = await AssignDriverAsync(db, tripId, trip.TariffId, null, ct);
+		var entity = await RequiredTripAsync(db, tripId, ct);
+		entity.TripStatusId = StatusId(db, assigned
 			? TripStatusNames.DriverAssigned
-			: TripStatusNames.SearchingDriver, ct);
+			: TripStatusNames.SearchingDriver);
+		await db.SaveAsync(ct);
+		var result = await GetRequiredTripAsync(db, tripId, ct);
+		await db.CommitAsync(ct);
 
-		return await GetRequiredTripAsync(tripId, ct);
+		return result;
 	}
 
 	public async Task<TripInfo> AdvanceAsync(int tripId, CancellationToken ct = default)
 	{
-		var trip = await GetRequiredTripAsync(tripId, ct);
+		await using var db = await _factory.CreateAsync(ct);
+		var trip = await GetRequiredTripAsync(db, tripId, ct);
 
 		var next = TripStatusRules.Next(trip.StatusName)
 			?? throw new InvalidOperationException($"Поездку из состояния «{trip.StatusName}» дальше перевести нельзя.");
 
-		await _store.SetStatusAsync(tripId, next, ct);
+		if (next == TripStatusNames.DriverAssigned && trip.DriverId is null)
+			throw new InvalidOperationException("Сначала необходимо назначить водителя.");
+
+		var entity = await RequiredTripAsync(db, tripId, ct);
+		entity.TripStatusId = StatusId(db, next);
 
 		if (next == TripStatusNames.Completed)
-			await ParkDriverAtDestinationAsync(trip, ct);
+			await ParkDriverAtDestinationAsync(db, trip, ct);
 
-		return await GetRequiredTripAsync(tripId, ct);
+		await db.SaveAsync(ct);
+		return await GetRequiredTripAsync(db, tripId, ct);
 	}
 
 	public async Task<TripInfo> CancelAsync(int tripId, CancellationToken ct = default)
 	{
-		var trip = await GetRequiredTripAsync(tripId, ct);
+		await using var db = await _factory.CreateAsync(ct);
+		var trip = await GetRequiredTripAsync(db, tripId, ct);
 
 		if (!TripStatusRules.CanCancel(trip.StatusName))
 			throw new InvalidOperationException($"Поездку из состояния «{trip.StatusName}» отменить нельзя.");
 
-		await _store.SetStatusAsync(tripId, TripStatusNames.Cancelled, ct);
-		return await GetRequiredTripAsync(tripId, ct);
+		var entity = await RequiredTripAsync(db, tripId, ct);
+		entity.TripStatusId = StatusId(db, TripStatusNames.Cancelled);
+		await db.SaveAsync(ct);
+		return await GetRequiredTripAsync(db, tripId, ct);
 	}
 
 	public async Task RateAsync(int tripId, int rate, CancellationToken ct = default)
@@ -218,15 +240,24 @@ public sealed class TripService
 		if (rate is < 1 or > 5)
 			throw new ArgumentOutOfRangeException(nameof(rate), "Оценка должна быть от 1 до 5.");
 
-		var trip = await GetRequiredTripAsync(tripId, ct);
+		await using var db = await _factory.CreateAsync(ct);
+		var trip = await GetRequiredTripAsync(db, tripId, ct);
 
 		if (trip.StatusName != TripStatusNames.Completed)
 			throw new InvalidOperationException("Оценить можно только завершённую поездку.");
 
-		await _store.SetRatingAsync(tripId, rate, ct);
+		if (trip.DriverId is null)
+			throw new InvalidOperationException("У поездки нет водителя, оценивать нечего.");
+
+		var rating = db.Ratings.Query().SingleOrDefault(r => r.TripId == tripId);
+		if (rating is null)
+			db.Ratings.Add(new Rating { TripId = tripId, DriverId = trip.DriverId.Value, Rate = rate });
+		else
+			rating.Rate = rate;
+		await db.SaveAsync(ct);
 	}
 
-	private async Task ParkDriverAtDestinationAsync(TripInfo trip, CancellationToken ct)
+	private async Task ParkDriverAtDestinationAsync(ITaxiUnitOfWork db, TripInfo trip, CancellationToken ct)
 	{
 		if (trip.DriverId is null)
 			return;
@@ -237,18 +268,22 @@ public sealed class TripService
 			return;
 
 		var point = found[0].Point;
-		var streets = await _store.GetStreetsAsync(ct);
+		var streets = await db.Queries.GetStreetsAsync(ct);
 		var nearest = streets
 			.OrderBy(s => GeoDistance.Km(s.ToGeoPoint(), point))
 			.FirstOrDefault();
 
 		if (nearest is not null)
-			await _store.SetDriverStreetAsync(trip.DriverId.Value, nearest.Id, ct);
+		{
+			var driver = await db.Drivers.FindAsync(trip.DriverId.Value, ct)
+				?? throw new InvalidOperationException("Водитель не найден.");
+			driver.CurrentStreetId = nearest.Id;
+		}
 	}
 
-	private async Task<bool> AssignDriverAsync(int tripId, int tariffId, GeoPoint? from, CancellationToken ct)
+	private static async Task<bool> AssignDriverAsync(ITaxiUnitOfWork db, int tripId, int tariffId, GeoPoint? from, CancellationToken ct)
 	{
-		var candidates = await _store.GetDriverCandidatesAsync(tariffId, ct);
+		var candidates = await db.Queries.GetDriverCandidatesAsync(tariffId, ct);
 		var remaining = candidates.ToList();
 
 		while (true)
@@ -257,16 +292,24 @@ public sealed class TripService
 			if (candidate is null)
 				return false;
 
-			if (await _store.TryAssignDriverAsync(tripId, candidate.DriverId, ct))
+			if (await db.TryAssignDriverAsync(tripId, candidate.DriverId, ct))
 				return true;
 
 			remaining.Remove(candidate);
 		}
 	}
 
-	private async Task<TripInfo> GetRequiredTripAsync(int tripId, CancellationToken ct)
-		=> await _store.GetTripAsync(tripId, ct)
+	private static async Task<TripInfo> GetRequiredTripAsync(ITaxiUnitOfWork db, int tripId, CancellationToken ct)
+		=> await db.Queries.GetTripAsync(tripId, ct)
 			?? throw new InvalidOperationException("Поездка не найдена.");
+
+	private static async Task<Trip> RequiredTripAsync(ITaxiUnitOfWork db, int tripId, CancellationToken ct)
+		=> await db.Trips.FindAsync(tripId, ct)
+			?? throw new InvalidOperationException("Поездка не найдена.");
+
+	private static int StatusId(ITaxiUnitOfWork db, string name)
+		=> db.TripStatuses.Query().SingleOrDefault(s => s.Name == name)?.Id
+			?? throw new InvalidOperationException($"Статус «{name}» не найден в справочнике.");
 
 	private static StreetInfo FindStreet(IReadOnlyList<StreetInfo> streets, int streetId, string role)
 		=> streets.FirstOrDefault(s => s.Id == streetId)

@@ -13,7 +13,7 @@ public static class ServiceCollectionExtensions
 		services.AddDbContextFactory<IhiksTaxiDbContext>(options =>
 			options.UseNpgsql(LocalSettings.GetConnectionString()));
 
-		services.AddSingleton<ITaxiStore, EfTaxiStore>();
+		services.AddSingleton<ITaxiUnitOfWorkFactory, TaxiUnitOfWorkFactory>();
 
 		var settings = LocalSettings.Load();
 		var root = OfflineData.Root(settings);

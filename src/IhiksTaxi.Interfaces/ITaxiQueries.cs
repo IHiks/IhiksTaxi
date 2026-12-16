@@ -1,6 +1,6 @@
 namespace IhiksTaxi.Interfaces;
 
-public interface ITaxiStore
+public interface ITaxiQueries
 {
 	Task<IReadOnlyList<TariffInfo>> GetTariffsAsync(CancellationToken ct = default);
 
@@ -14,26 +14,13 @@ public interface ITaxiStore
 
 	Task<PassengerAccount?> GetAccountByPhoneAsync(string normalizedPhone, CancellationToken ct = default);
 
-	Task<int> CreatePassengerAsync(string fullName, string phone, string normalizedPhone, string passwordHash,
-		CancellationToken ct = default);
-
 	Task<TripInfo?> GetTripAsync(int tripId, CancellationToken ct = default);
 
 	Task<TripInfo?> GetActiveTripAsync(int passengerId, CancellationToken ct = default);
 
 	Task<IReadOnlyList<TripInfo>> GetHistoryAsync(int passengerId, CancellationToken ct = default);
 
-	Task<int> CreateTripAsync(NewTrip trip, CancellationToken ct = default);
-
 	Task<IReadOnlyList<DriverCandidate>> GetDriverCandidatesAsync(int tariffId, CancellationToken ct = default);
 
 	Task<IReadOnlyList<DriverMapPoint>> GetDriverMapPointsAsync(CancellationToken ct = default);
-
-	Task<bool> TryAssignDriverAsync(int tripId, int driverId, CancellationToken ct = default);
-
-	Task SetDriverStreetAsync(int driverId, int streetId, CancellationToken ct = default);
-
-	Task SetStatusAsync(int tripId, string statusName, CancellationToken ct = default);
-
-	Task SetRatingAsync(int tripId, int rate, CancellationToken ct = default);
 }

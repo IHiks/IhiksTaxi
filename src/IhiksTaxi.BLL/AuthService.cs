@@ -1,14 +1,15 @@
 using IhiksTaxi.Interfaces;
+using IhiksTaxi.DomainModel;
 
 namespace IhiksTaxi.BLL;
 
 public sealed class AuthService
 {
-	private readonly ITaxiStore _store;
+	private readonly ITaxiUnitOfWorkFactory _factory;
 
-	public AuthService(ITaxiStore store)
+	public AuthService(ITaxiUnitOfWorkFactory factory)
 	{
-		_store = store;
+		_factory = factory;
 	}
 
 	public async Task<PassengerInfo> RegisterAsync(string fullName, string phone, string password, string confirmPassword,
@@ -30,13 +31,22 @@ public sealed class AuthService
 		if (password != confirmPassword)
 			throw new InvalidOperationException("Пароли не совпадают.");
 
-		if (await _store.PhoneExistsAsync(normalized, ct))
+		await using var db = await _factory.CreateAsync(ct);
+		if (await db.Queries.PhoneExistsAsync(normalized, ct))
 			throw new InvalidOperationException("Этот номер телефона уже зарегистрирован.");
 
 		var hash = PasswordHasher.Hash(password);
-		var id = await _store.CreatePassengerAsync(name, PhoneNumber.ToStored(normalized), normalized, hash, ct);
+		var passenger = new Passenger
+		{
+			FullName = name,
+			Phone = PhoneNumber.ToStored(normalized),
+			PhoneNormalized = normalized,
+			PasswordHash = hash,
+		};
+		db.Passengers.Add(passenger);
+		await db.SaveAsync(ct);
 
-		return await _store.GetPassengerAsync(id, ct)
+		return await db.Queries.GetPassengerAsync(passenger.Id, ct)
 			?? throw new InvalidOperationException("Не удалось создать профиль.");
 	}
 
@@ -47,12 +57,13 @@ public sealed class AuthService
 		if (normalized.Length == 0 || string.IsNullOrEmpty(password))
 			throw new InvalidOperationException("Введите номер телефона и пароль.");
 
-		var account = await _store.GetAccountByPhoneAsync(normalized, ct);
+		await using var db = await _factory.CreateAsync(ct);
+		var account = await db.Queries.GetAccountByPhoneAsync(normalized, ct);
 
 		if (account is null || !PasswordHasher.Verify(password, account.PasswordHash))
 			throw new InvalidOperationException("Неверный номер телефона или пароль.");
 
-		return await _store.GetPassengerAsync(account.Id, ct)
+		return await db.Queries.GetPassengerAsync(account.Id, ct)
 			?? throw new InvalidOperationException("Профиль не найден.");
 	}
 }

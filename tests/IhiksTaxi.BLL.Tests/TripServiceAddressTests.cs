@@ -5,7 +5,7 @@ namespace IhiksTaxi.BLL.Tests;
 
 public class TripServiceAddressTests
 {
-	private static TripService CreateService(ITaxiStore store, IGeocoder geocoder)
+	private static TripService CreateService(ITaxiUnitOfWorkFactory store, IGeocoder geocoder)
 		=> new(store, new StubRouteService(), geocoder);
 
 	[Test]
@@ -16,7 +16,7 @@ public class TripServiceAddressTests
 		{
 			new GeocodeResult { DisplayName = "улица Лежневская, 118, Иваново", Point = point, Exact = true },
 		});
-		var service = CreateService(new FakeTaxiStore(), geocoder);
+		var service = CreateService(new FakeTaxiUnitOfWork(), geocoder);
 
 		var results = await service.FindAddressesAsync("ул. Лежневская", "118");
 
@@ -29,7 +29,7 @@ public class TripServiceAddressTests
 	public async Task FindAddressesAsync_returns_empty_when_nothing_matches()
 	{
 		var geocoder = new FakeGeocoder(Array.Empty<GeocodeResult>());
-		var service = CreateService(new FakeTaxiStore(), geocoder);
+		var service = CreateService(new FakeTaxiUnitOfWork(), geocoder);
 
 		var results = await service.FindAddressesAsync("Неизвестная улица", "999");
 
@@ -40,7 +40,7 @@ public class TripServiceAddressTests
 	public async Task SearchAddressesAsync_passes_parsed_street_and_house_to_geocoder()
 	{
 		var geocoder = new FakeGeocoder(Array.Empty<GeocodeResult>());
-		var service = CreateService(new FakeTaxiStore(), geocoder);
+		var service = CreateService(new FakeTaxiUnitOfWork(), geocoder);
 
 		await service.SearchAddressesAsync("ул. Лежневская, 118");
 
@@ -52,7 +52,7 @@ public class TripServiceAddressTests
 	public async Task SearchAddressesAsync_returns_empty_without_calling_geocoder_on_blank_query()
 	{
 		var geocoder = new FakeGeocoder(Array.Empty<GeocodeResult>());
-		var service = CreateService(new FakeTaxiStore(), geocoder);
+		var service = CreateService(new FakeTaxiUnitOfWork(), geocoder);
 
 		var results = await service.SearchAddressesAsync("   ");
 

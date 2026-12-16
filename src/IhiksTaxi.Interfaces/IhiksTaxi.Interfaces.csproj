@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\IhiksTaxi.DomainModel\IhiksTaxi.DomainModel.csproj" />
+  </ItemGroup>
+
 </Project>
